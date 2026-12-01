@@ -152,9 +152,21 @@ GOOGLE_TAG = {"brandkeywordcampaign": "Brand Campaign | RSA | Oct 30",       # G
               # GMS Kochi, Because: launched 23 Nov as "Best School", renamed and re-tagged cbseschoolcampaign on 24 Nov (Purvi, 26 Nov)
               "bestschoolinkochicampaign": "CBSE School | RSA | Nov 23",
               "cbseschoolcampaign": "CBSE School | RSA | Nov 23"}
-_camp_name = lambda l: GOOGLE_TAG.get((l["utm_campaign"] or "").strip().lower()) if "kochi" in (l.get("territory") or "").lower() else None
+# EchoVME's Google search campaigns (Jay, 1 Dec: tag every EchoVME campaign's spend to its school and campaign). EchoVME's sheet gives
+# Google spend per school as "Lead Gen" (the search campaign) and "Branding" (display/YouTube reach) only. Lead Gen spend goes to the
+# school's search campaign below; its leads' tags carry an ad-group suffix ("vikhroli-search-2027-Brand", "-Local", "-Nearbyareas"), so
+# those leads sit on the same campaign row as the spend, with the suffix shown at ad level. Add a line here if EchoVME starts a campaign.
+ECHO_GOOGLE = {"GEMS Modern Academy - Coimbatore": "coimbatore-search-2027",
+               "GEMS Millennium School - Kalyan": "kalyan-search-2027",
+               "GEMS Millennium School - Vikhroli": "vikhroli-search-2027"}
+ECHO_BRANDING = "Google - Branding (display/YouTube)"
+def _echo_split(l):   # (campaign, ad) for an EchoVME search lead whose tag has an ad-group suffix, else None
+    base, c = ECHO_GOOGLE.get(l.get("territory")), (l.get("utm_campaign") or "").strip()
+    if base and c.lower().startswith(base + "-"):
+        return base, c[len(base) + 1:] + (" · " + l["utm_content"].strip() if (l.get("utm_content") or "").strip() else "")
+_camp_name = lambda l: (GOOGLE_TAG.get((l["utm_campaign"] or "").strip().lower()) if "kochi" in (l.get("territory") or "").lower() else None) or (_echo_split(l) or [None])[0]
 tags = lambda l: [idx(labels, (l["source"] or "").strip() or "Source not recorded"), idx(labels, _camp_name(l) or (l["utm_campaign"] or "").strip() or "No campaign tag"),
-                  idx(labels, (l["utm_content"] or "").strip() or "No ad tag")]
+                  idx(labels, (_echo_split(l) or [None, None])[1] or (l["utm_content"] or "").strip() or "No ad tag")]
 
 # Leads: [created on, campus, channel, contacted, dials, connects, visit scheduled, visit done, junk/lost, reason or -1,
 #         source, campaign, ad, grade applied for (these four index into labels), applied, enrolled]
@@ -345,6 +357,9 @@ for ws in echo:
         lg = CRM_CAMPS[(camp, ch)] if camp and ch else set()
         lg = lg if len(lg) == 1 else {c for c in lg if "lg" in [w.strip().lower() for w in c.split(" - ")]}
         campaign = next(iter(lg)) if len(lg) == 1 else None
+        # Google Lead Gen is the school's search campaign (before 1 Dec Coimbatore's went to its Meta campaign's name, carried by two
+        # mis-sourced leads, and Kalyan's and Vikhroli's to "Spend not split by campaign")
+        if ch == "Google": campaign = ECHO_GOOGLE.get(camp)
         diag("EchoVME", ws.title, "|", label, "->", camp, ch, campaign, "cols", c, end)
         if camp and ch and "spends" in cols: blocks.append((camp, ch, cols, campaign))
     for r in ws.iter_rows(min_row=3, values_only=True):
@@ -357,7 +372,7 @@ for ws in echo:
                 ac = cols.get("audience", cols.get("objective"))
                 aud = str(r[ac] or "").strip().lower() if ac is not None and ac < len(r) else ""
                 spend("EchoVME", d, camp, ch, v("spends"), impr=v("impression"), clicks=v("clicks"), ag_leads=v("leads"), reach=v("reach"),
-                      campaign=None if aud.startswith("brand") else campaign)
+                      campaign=(ECHO_BRANDING if ch == "Google" else None) if aud.startswith("brand") else campaign)
 for ws in echo:
     top = [list(r) for r in ws.iter_rows(min_row=1, max_row=8, values_only=True)]
     if len(top) > 1 and {"audience", "objective"} & {str(v or "").strip().lower() for v in top[1]}: continue
@@ -380,7 +395,9 @@ for ws in echo:
         for camp, ch, dc, sc, ic, rc, lc in blocks:
             v = lambda c: num(r[c]) if c is not None and c < len(r) else 0
             if dc < len(r) and isinstance(r[dc], dt.datetime) and v(sc) and (camp, ch, r[dc].strftime("%Y-%m")) not in covered:
-                spend("EchoVME", r[dc], camp, ch, v(sc), impr=v(ic), ag_leads=v(lc), reach=v(rc))
+                # the old tabs' Google blocks are reach only (Impression and CPM, no leads: Sept, Raipur and Coimbatore), so branding
+                spend("EchoVME", r[dc], camp, ch, v(sc), impr=v(ic), ag_leads=v(lc), reach=v(rc),
+                      campaign=ECHO_BRANDING if ch == "Google" and lc is None else None)
 
 # Because: one tab per campus ("GMS Kochi"), one row per day and campaign. Go by the header names, as their sheets differ:
 # the old one has Day, Campaign name, Amount spent, Link clicks...; the live one (from 27 Oct) Date, Campaign, Amount Spent (₹),
