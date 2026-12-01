@@ -468,6 +468,8 @@ if os.environ.get("META_TOKEN"):
                           time_range=json.dumps({"since": _since, "until": dt.date.today().isoformat()}),
                           fields="campaign_name,adset_name,spend,impressions,reach,clicks,actions"):
             if not float(r.get("spend") or 0): continue
+            # recruitment ads are not admissions spend (Jay, 1 Dec: Vikhroli's "VME - Hiring - Admission Counsellors - CTWA")
+            if re.search(r"\bhiring\b|\brecruit", r["campaign_name"], re.I): _skip[("hiring, left out", r["campaign_name"])] += float(r["spend"]); continue
             camp = meta_campus(r["campaign_name"], a["name"], r.get("adset_name") or "")
             if not camp: _skip[(a["name"], r["campaign_name"])] += float(r["spend"]); continue
             _mr.append((camp, r))
