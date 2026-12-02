@@ -1,8 +1,8 @@
-# Meta lead forms -> CRM every 30 minutes (Jay, 2 Dec 2026). Runs at IST :11 and :41, between the lead sheet sync's
+# Meta lead forms -> CRM every 30 minutes (Jay, 2 Dec 2026). Runs at IST :24 and :54, two minutes before the lead sheet sync's
 # :26 and :56 runs, which stay on as a backup. The log shows CRM lead ids and counts only (public repo).
 name: Meta leads to CRM
 on:
-  schedule: [{cron: "11,41 * * * *"}]
+  schedule: [{cron: "24,54 * * * *"}]
   workflow_dispatch:
     inputs:
       since: {description: "Also import Meta leads created after this UTC time (ISO), max 3 days back", required: false}
