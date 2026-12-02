@@ -17,7 +17,7 @@ jobs:
         with: {repository: gemseducationindia/gems-call-audit-data, token: "${{ secrets.CALL_AUDIT_TOKEN }}", path: ca, sparse-checkout: "calls.json\nscores\npersonas\nrubric\nadmissions"}
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: pip install openpyxl==3.1.5 cryptography==43.0.3
+      - run: pip install openpyxl==3.1.5 cryptography==43.0.3 pillow==11.0.0
       - run: python build_audit.py
         env: {CRM_TOKEN: "${{ secrets.CRM_TOKEN }}", MARKETING_SHEETS: "${{ secrets.MARKETING_SHEETS }}", META_TOKEN: "${{ secrets.META_TOKEN }}", CALL_AUDIT_DIR: ca}
       - name: Encrypt per login (logins.json as it is now on main, in case the Users tab changed it during the build)
@@ -28,8 +28,9 @@ jobs:
         run: |
           git config user.name "GEMS Marketing Audit bot"; git config user.email "gemseducationindia@users.noreply.github.com"
           # build on top of whatever is on main now (the Users tab may have saved logins since this run started)
-          mkdir /tmp/out && cp docs/d-*.enc docs/users.json /tmp/out/ && git fetch -q origin main && git reset -q --hard origin/main
-          rm -f docs/d-*.enc && cp /tmp/out/* docs/
+          # c-*.enc: the Meta creatives page's files (new ones, or the last published ones if this run's Meta pull failed)
+          mkdir /tmp/out && cp docs/d-*.enc docs/users.json /tmp/out/ && { cp docs/c-*.enc /tmp/out/ 2>/dev/null || true; } && git fetch -q origin main && git reset -q --hard origin/main
+          rm -f docs/d-*.enc docs/c-*.enc && cp /tmp/out/* docs/
           git add docs
           git diff --cached --quiet && exit 0
           # keep one rolling bot commit on top, so nightly encrypted copies don't pile up in the history

@@ -13,11 +13,28 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 HERE = os.path.dirname(os.path.abspath(__file__)); DOCS = os.path.join(HERE, "docs")
 LOGINS = json.load(open(os.path.join(HERE, "logins.json")))
 src = dict(json.load(open(sys.argv[1])), sheet_taken=sys.argv[2])
+# Meta creatives (creatives.py) go in their own file per login, docs/c-*.enc, read by docs/creatives/, so the funnel's file stays small.
+# If this run has none (Meta failed), the last published c-*.enc files are kept.
+CRE = src.pop("creatives", None)
+sys.path.insert(0, HERE)
+import creatives
+
+
+def campus_map(d, allowed):
+    return {i: n for n, i in enumerate(i for i, c in enumerate(d["campuses"]) if allowed == "all" or c in allowed)}
+
+
+def seal(e, data, name):
+    k, iv = secrets.token_bytes(32), secrets.token_bytes(12)
+    pub = serialization.load_der_public_key(base64.b64decode(e["pub"]))
+    wrapped = pub.encrypt(k, padding.OAEP(mgf=padding.MGF1(hashes.SHA256()), algorithm=hashes.SHA256(), label=None))
+    blob = gzip.compress(json.dumps(data, separators=(",", ":")).encode(), mtime=0)
+    open(os.path.join(DOCS, name), "wb").write(wrapped + iv + AESGCM(k).encrypt(iv, blob, None))
 
 
 def subset(d, allowed):
     """Only the allowed campuses' records, re-indexed so nothing about other campuses (or their campaign names) is left."""
-    cmap = {i: n for n, i in enumerate(i for i, c in enumerate(d["campuses"]) if allowed == "all" or c in allowed)}
+    cmap = campus_map(d, allowed)
     labels, lmap = [], {}
     lab = lambda i: -1 if i < 0 else lmap.setdefault(i, labels.append(d["labels"][i]) or len(labels) - 1)
     out = dict(d, campuses=[d["campuses"][i] for i in cmap], labels=labels)
@@ -33,14 +50,13 @@ def subset(d, allowed):
 
 
 index = {}
-for f in glob.glob(os.path.join(DOCS, "d-*.enc")): os.remove(f)
+for f in glob.glob(os.path.join(DOCS, "d-*.enc")) + (glob.glob(os.path.join(DOCS, "c-*.enc")) if CRE else []): os.remove(f)
 for u, e in LOGINS.items():
     data = dict(subset(src, e["campuses"]), role="corporate" if e["campuses"] == "all" else "agency")
-    k, iv = secrets.token_bytes(32), secrets.token_bytes(12)
-    pub = serialization.load_der_public_key(base64.b64decode(e["pub"]))
-    wrapped = pub.encrypt(k, padding.OAEP(mgf=padding.MGF1(hashes.SHA256()), algorithm=hashes.SHA256(), label=None))
-    blob = gzip.compress(json.dumps(data, separators=(",", ":")).encode(), mtime=0)
-    open(os.path.join(DOCS, e["file"]), "wb").write(wrapped + iv + AESGCM(k).encrypt(iv, blob, None))
+    seal(e, data, e["file"])
+    if CRE:
+        cd = dict(creatives.subset(CRE, campus_map(src, e["campuses"])), campuses=data["campuses"], taken=src.get("taken"))
+        seal(e, cd, "c-" + e["file"][2:])
     index[u] = {k2: e[k2] for k2 in ("iter", "salt", "key", "file", "admin", "gh") if k2 in e}
     print(f"{u[:8]}: {len(data['campuses'])} campuses, {len(data['leads'])} leads, {len(data['fees'])} fees, {len(data['spend'])} spend rows")
 json.dump(index, open(os.path.join(DOCS, "users.json"), "w"), indent=1)
