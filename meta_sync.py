@@ -8,7 +8,7 @@ import json, os, re, sys, time, collections, urllib.request, urllib.parse, urlli
 
 MODE = sys.argv[1] if len(sys.argv) > 1 else "plan"
 # Leads created on Meta before this moment are left alone (the sync went live 2 Dec 2026; older ones came via the sheet).
-SINCE = os.environ.get("META_SYNC_SINCE") or "2026-12-02T14:30:00+00:00"
+SINCE = os.environ.get("META_SYNC_SINCE") or "2026-12-02T13:30:00+00:00"
 LOOKBACK_DAYS = 3          # each run only asks Meta for the last few days, so it stays fast
 G = "https://graph.facebook.com/v23.0/"
 B = "https://gemseducation.m.frappe.cloud/api/resource/"
