@@ -546,9 +546,23 @@ pf = os.path.join(CA, "personas", "channels.json"); PJ = json.load(open(pf)) if 
 PERS = [[campuses.index(p["campus"]), channels.index(p["channel"]), p["persona"], p["tip"], p["calls"], PJ.get("generated")]
         for p in PJ["items"] if p["campus"] in campuses and p["channel"] in channels]
 
+# Meta creative analysis (docs/creatives/): every Meta ad since 1 Sep with its picture and text, see creatives.py. A failure here
+# never stops the funnel refresh; the creatives page then keeps showing the last published copy.
+CRE = None
+if os.environ.get("META_TOKEN"):
+    try:
+        import creatives
+        def _label(camp, name):   # the campaign as the CRM tags it, the same mapping as the Meta spend rows above
+            tab = next((k[0] for k in EDE_CAMPAIGN if campus_of(k[0]) == camp), None)
+            return EDE_CAMPAIGN.get((tab, "Meta Ads - " + name)) or name
+        CRE = creatives.build(meta_get, meta_campus, campuses, labels, L, _label, diag)
+    except BaseException as e:
+        print("Meta creatives skipped:", type(e).__name__, str(e)[:200])
+
 now = dt.datetime.utcnow() + dt.timedelta(hours=5, minutes=30)
 out = dict(taken=now.strftime("%d %b %Y, %I:%M %p IST"), today=now.date().isoformat(), campuses=campuses, channels=channels,
            reasons=reasons, labels=labels, leads=L, students=S, fees=F, appfees=AF, billing=BL, spend=SP, spend_upto=spend_upto, topics=topics, voice=V, personas=PERS, lead_cols=LC)
+if CRE: out["creatives"] = CRE
 json.dump(out, open(os.path.join(HERE, "audit.json"), "w"), separators=(",", ":"))
 print(len(L), "leads,", len(S), "paying students (", unmatched, "with no CRM lead ),", len(F), "fees,", len(AF), "application fees,", len(SP), "spend rows")
 print("junk/lost with reason:", sum(1 for x in L if x[8] and x[9] >= 0), "of", sum(x[8] for x in L), "| reasons:", reasons)
