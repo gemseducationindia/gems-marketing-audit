@@ -35,14 +35,10 @@ def _one(path, **q):
 
 
 def _many(ids, fields):
-    """{id: object} for many ids, 50 per call; a call Meta refuses is retried 10 at a time, then one by one."""
-    out = {}
-    for size in (50, 10, 1):
-        left = [i for i in ids if i not in out]
-        if not left: break
-        for n in range(0, len(left), size):
-            out.update(_one("", ids=",".join(left[n:n + size]), fields=fields))
-    return out
+    """{id: object}, one call per id (Meta dropped the ?ids= batch lookup in v26), 8 at a time."""
+    ids = list(ids)
+    with ThreadPoolExecutor(8) as ex:
+        return {i: o for i, o in zip(ids, ex.map(lambda i: _one(i, fields=fields), ids)) if o}
 
 
 def _text(cr):
@@ -78,7 +74,7 @@ def build(meta_get, meta_campus, campuses, labels, L, label_of, diag):
     import datetime as dt
     ovr = json.load(open(os.path.join(HERE, "meta_campaign_campus.json")))
     today = (dt.datetime.utcnow() + dt.timedelta(hours=5, minutes=30)).date().isoformat()
-    ads, skipped = [], {}
+    ads, skipped, accts = [], {}, set()
     for a in meta_get("me/adaccounts", fields="name,account_id", limit=100):
         for r in meta_get("act_%s/insights" % a["account_id"], level="ad", limit=500,
                           time_range=json.dumps({"since": SINCE, "until": today}),
@@ -88,12 +84,21 @@ def build(meta_get, meta_campus, campuses, labels, L, label_of, diag):
             camp = meta_campus(r["campaign_name"], a["name"], r.get("adset_name") or "") or ovr.get(r["campaign_id"])
             if camp not in campuses:
                 skipped[r["campaign_name"]] = skipped.get(r["campaign_name"], 0) + int(r["impressions"]); continue
-            ads.append((camp, r))
+            ads.append((camp, r)); accts.add(a["account_id"])
     for k, v in skipped.items(): diag("CREATIVES no campus", k, v)
 
     # creatives, 50 ads per call
     ids = [r["ad_id"] for _, r in ads]
-    cr = _many(ids, CREATIVE)
+    # each ad account's ads with their creatives (any status, so paused and archived ads are found), then one call per ad left
+    cr, want = {}, set(ids)
+    STATUS = json.dumps(["ACTIVE", "PAUSED", "ARCHIVED", "CAMPAIGN_PAUSED", "ADSET_PAUSED", "DISAPPROVED", "WITH_ISSUES", "IN_PROCESS"])
+    for acct in sorted(accts):
+        try:
+            for o in meta_get("act_%s/ads" % acct, fields="id," + CREATIVE, effective_status=STATUS, limit=100):
+                if o.get("id") in want: cr[o["id"]] = o
+        except BaseException as e:
+            ERR.setdefault("ads list " + type(e).__name__, str(e)[:200])
+    cr.update(_many([i for i in ids if i not in cr], CREATIVE))
     vids = sorted({(cr.get(i) or {}).get("creative", {}).get("video_id") for i in ids} - {None})
     vinfo = _many(vids, "picture,permalink_url")
     print("Meta creatives: creative found for", sum(1 for i in ids if (cr.get(i) or {}).get("creative")), "of", len(ids), "ads,", len(vids), "videos")
