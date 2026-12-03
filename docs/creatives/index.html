@@ -124,6 +124,12 @@ details.defs { margin: 28px 0 48px; color: var(--muted); font-size: 13px; }
 details.defs summary { cursor: pointer; color: var(--ink-2); }
 details.defs ul { padding-left: 18px; }
 
+.serp { text-align: left; background: #fff; border-radius: 10px; padding: 10px 12px; font-family: Arial, sans-serif; overflow: hidden; }
+.serp .sp { font-size: 11px; font-weight: 700; color: #202124; } .serp .u { font-size: 12px; color: #4d5156; margin: 2px 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.serp .h { color: #1a0dab; font-size: 16px; line-height: 1.3; } .serp .d { color: #4d5156; font-size: 13px; line-height: 1.45; margin-top: 4px; }
+.thumb.txt { background: #fff; display: grid; place-items: center; color: #1a0dab; font: 600 11px Arial, sans-serif; padding: 6px; text-align: center; line-height: 1.25; cursor: zoom-in; }
+.card .pic.serpbox { background: var(--soft); padding: 14px; display: flex; align-items: center; cursor: zoom-in; } .card .pic.serpbox .serp { width: 100%; box-shadow: 0 0 0 1px var(--line); }
+#lb .serp { max-width: min(92vw, 560px); } #lb .serp ul { margin: 8px 0 0; padding-left: 18px; color: #4d5156; font-size: 13px; }
 #lb { position: fixed; inset: 0; background: rgba(0,0,0,.82); display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 14px; padding: 20px; z-index: 50; }
 #lb img { max-width: min(92vw, 560px); max-height: 74vh; border-radius: 12px; }
 #lb .cap { color: #fff; max-width: 560px; text-align: center; font-size: 14px; }
@@ -162,13 +168,13 @@ details.defs ul { padding-left: 18px; }
         <button class="tab" role="tab" data-view="gallery" aria-selected="false">Ad gallery</button>
       </div>
       <div class="bar">
-        <div class="seg" role="group" aria-label="Channel"><button aria-pressed="true">Meta</button><button aria-pressed="false" disabled title="Google ads are coming next" style="cursor:default;color:var(--faint)">Google · soon</button></div>
+        <div class="seg" id="chan" role="group" aria-label="Channel"><button aria-pressed="true" data-ch="meta">Meta</button><button aria-pressed="false" data-ch="google">Google</button></div>
         <select id="campus" aria-label="Campus"></select>
         <div class="seg" id="kind" role="group" aria-label="Creative type">
-          <button aria-pressed="true" data-k="">All</button><button aria-pressed="false" data-k="video">Video</button><button aria-pressed="false" data-k="image">Image</button>
+          <button aria-pressed="true" data-k="">All</button><button aria-pressed="false" data-k="video">Video</button><button aria-pressed="false" data-k="image">Image</button><button aria-pressed="false" data-k="search" hidden>Search</button>
         </div>
         <select id="sort" aria-label="Sort by">
-          <option value="impr">Most impressions</option><option value="spend">Most spend</option><option value="leads">Most Meta leads</option>
+          <option value="impr">Most impressions</option><option value="spend">Most spend</option><option value="leads" id="optLeads">Most Meta leads</option>
           <option value="cpl">Lowest cost per lead</option><option value="ctr">Highest CTR</option><option value="crm">Most CRM leads</option>
         </select>
         <input type="search" id="q" placeholder="Search campaign, ad or text" aria-label="Search">
@@ -189,11 +195,12 @@ details.defs ul { padding-left: 18px; }
         <li><b>CRM leads, visits and enrolled</b> are the CRM leads tagged with the campaign (bulk imports and Physical form leads never count). They are per campaign, not per ad, and a campaign whose name differs from the CRM tag shows none.</li>
         <li>The picture for a campaign is its highest-spend ad. Open a campaign to see every ad in it. Boosted posts have no lead form, so they show no leads.</li>
         <li>Campaigns are put under a campus by their campaign, ad set or ad account name, the same way as Meta spend in the marketing audit.</li>
+        <li><b>Google</b>: every Google ad shown since the start date, read-only from the Google Ads API by the daily 05:39 IST pull. Spend is before GST, the same figure as Google spend in the marketing audit. <b>Conversions</b> are Google's own conversion count (lead forms and calls, as set up in each account), so they can differ from CRM leads. Search ads are drawn as they appear on Google from their headlines and descriptions; open one to see every headline and description. A Performance Max asset group counts as one ad.</li>
       </ul>
     </details>
   </main>
 </div>
-<div id="lb" hidden role="dialog" aria-modal="true" aria-label="Creative"><img id="lbi" alt=""><div class="cap" id="lbc"></div><div><a id="lbl" target="_blank" rel="noopener" hidden>Watch the video on Facebook</a> <button id="lbx">Close</button></div></div>
+<div id="lb" hidden role="dialog" aria-modal="true" aria-label="Creative"><img id="lbi" alt=""><div id="lbt" class="serp" hidden></div><div class="cap" id="lbc"></div><div><a id="lbl" target="_blank" rel="noopener" hidden>Watch the video</a> <button id="lbx">Close</button></div></div>
 
 <script>
 (() => {
@@ -264,18 +271,26 @@ details.defs ul { padding-left: 18px; }
     cpl: (o) => (o.leads ? o.spend / o.leads : Infinity), ctr: (o) => -(o.impr ? o.clicks / o.impr : 0), crm: (o) => -((o.crm && o.crm[0]) || 0),
   };
   const by = (f) => (x, y) => { const a = f(x), b = f(y); return a === b ? 0 : a < b ? -1 : 1; };
-  const pic = (a, cls, i) => a && a.img
+  const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } };
+  const serp = (a, full) => `<div class="serp"><div class="sp">Sponsored</div><div class="u">${esc(host(a.url) + (a.path ? " › " + a.path.replace("/", " › ") : ""))}</div>
+    <div class="h">${esc((a.hl || []).slice(0, 3).join(" | ") || a.title)}</div><div class="d">${esc((a.ds || []).slice(0, 2).join(" ") || a.body)}</div>
+    ${full ? `<ul>${(a.hl || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul><ul>${(a.ds || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</div>`;
+  const pic = (a, cls, i) => a && !a.img && a.kind === "search"
+    ? `<button class="thumb txt ${cls || ""}" data-pic="${i}" aria-label="Show the search ad">${esc((a.hl || [a.title])[0] || "Search ad")}</button>`
+    : a && a.img
     ? `<button class="thumb ${cls || ""}" data-pic="${i}" aria-label="Enlarge creative"><img src="data:image/jpeg;base64,${a.img}" alt="" loading="lazy">${a.kind === "video" ? '<span class="vb">▶ Video</span>' : ""}</button>`
     : `<div class="noimg">No preview</div>`;
 
-  let D = null, PICS = [], OPEN = new Set(), VIEW = "campaigns", KIND = "";
+  let D = null, PICS = [], OPEN = new Set(), VIEW = "campaigns", KIND = "", CH = "meta";
+  const G = () => CH === "google";
+  const LEADS = () => (G() ? "Conversions" : "Meta leads"), CPLN = () => (G() ? "Cost / conv." : "Cost / lead");
   function filtered() {
     const c = $("#campus").value, q = $("#q").value.trim().toLowerCase();
     const out = [];
-    for (const cp of D.campaigns) {
+    for (const cp of (G() ? D.google : D.campaigns) || []) {
       if (c !== "" && cp.campus !== +c) continue;
       const hay = (cp.name + " " + cp.tag).toLowerCase();
-      let ads = cp.ads.filter((a) => (!KIND || a.kind === KIND) && (!q || hay.includes(q) || (a.ad + " " + a.adset + " " + a.title + " " + a.body).toLowerCase().includes(q)));
+      let ads = cp.ads.filter((a) => (!KIND || a.kind === KIND) && (!q || hay.includes(q) || (a.ad + " " + a.adset + " " + a.title + " " + a.body + " " + (a.hl || []).join(" ") + " " + (a.ds || []).join(" ")).toLowerCase().includes(q)));
       if (!ads.length) continue;
       const t = { spend: 0, impr: 0, clicks: 0, leads: 0 };
       for (const a of ads) for (const k in t) t[k] += a[k];
@@ -290,9 +305,9 @@ details.defs ul { padding-left: 18px; }
     for (const c of list) { for (const k of ["spend", "impr", "clicks", "leads"]) tot[k] += c[k]; tot.ads += c.ads.length; tot.crm += c.boosted ? 0 : c.crm[0]; }
     $("#kpis").innerHTML = [
       ["Campaigns", int(list.length)], ["Ads", int(tot.ads)], ["Spend", lakh(tot.spend)], ["Impressions", int(tot.impr)],
-      ["CTR", ctr(tot)], ["Meta leads", int(tot.leads)], ["Cost per lead", cpl(tot)], ["CRM leads", int(tot.crm)],
+      ["CTR", ctr(tot)], [LEADS(), int(tot.leads)], [G() ? "Cost per conversion" : "Cost per lead", cpl(tot)], ["CRM leads", int(tot.crm)],
     ].map(([k, v]) => `<div class="kpi"><span>${k}</span><b>${v}</b></div>`).join("");
-    $("#sub").textContent = `Meta ads, ${fmtD(D.since)} to ${fmtD(D.until)} · Updated ${D.taken || fmtD(D.until)}`;
+    $("#sub").textContent = `${G() ? "Google" : "Meta"} ads, ${fmtD(D.since)} to ${fmtD(G() ? D.google_until || D.until : D.until)} · Updated ${D.taken || fmtD(D.until)}`;
     PICS = [];
     const addPic = (a, cp) => (PICS.push([a, cp]), PICS.length - 1);
     if (VIEW === "campaigns") {
@@ -301,7 +316,7 @@ details.defs ul { padding-left: 18px; }
         const top = c.ads[0], key = c.campus + "|" + c.name, open = OPEN.has(key);
         const head = `<tr class="camp${open ? " open" : ""}" data-key="${esc(key)}" tabindex="0" aria-expanded="${open}">
           <td class="name"><span class="chev">›</span>${esc(c.name)}<small>${dot(c.campusName)}${esc(short(c.campusName))} · ${c.ads.length} ad${c.ads.length === 1 ? "" : "s"}</small></td>
-          <td class="msg">${top.title || top.body ? `${top.title ? "<b>" + esc(top.title) + "</b>" : ""}<span class="clamp">${esc(top.body)}</span>` : '<span class="none">No ad text (boosted post)</span>'}</td>
+          <td class="msg">${top.title || top.body ? `${top.title ? "<b>" + esc(top.title) + "</b>" : ""}<span class="clamp">${esc(top.body)}</span>` : `<span class="none">${G() ? "No ad text" : "No ad text (boosted post)"}</span>`}</td>
           <td>${pic(top, "", addPic(top, c))}</td>
           <td class="n grp">${dash(c.spend, inr)}</td><td class="n">${int(c.impr)}</td><td class="n">${int(c.clicks)}</td><td class="n">${ctr(c)}</td>
           <td class="n">${dash(c.leads)}</td><td class="n">${cpl(c)}</td>
@@ -311,24 +326,24 @@ details.defs ul { padding-left: 18px; }
           <div class="t"><b>${esc(a.ad || "Ad")}</b><span>${esc(a.title ? a.title + " · " + a.body : a.body) || "No ad text"}</span></div>
           <div class="m num">${dash(a.spend, inr)}<span>Spend</span></div><div class="m num">${int(a.impr)}<span>Impressions</span></div>
           <div class="m num">${int(a.clicks)}<span>Clicks</span></div><div class="m num">${ctr(a)}<span>CTR</span></div>
-          <div class="m num">${dash(a.leads)}<span>Meta leads</span></div><div class="m num">${cpl(a)}<span>Cost per lead</span></div></div>`).join("");
+          <div class="m num">${dash(a.leads)}<span>${LEADS()}</span></div><div class="m num">${cpl(a)}<span>${CPLN()}</span></div></div>`).join("");
         return head + `<tr class="ads"><td colspan="12"><div class="adlist">${ads}</div></td></tr>`;
       }).join("");
       const s = $("#sort").value, hd = (k, label) => `<button data-sort="${k}"${s === k ? ' aria-sort="descending"' : ""}>${label}</button>`;
       $("#campaigns").innerHTML = `<div class="scroll"><table class="num"><thead><tr>
         <th>Campaign</th><th>Headline and text (top ad)</th><th>Creative</th>
         <th class="n grp">${hd("spend", "Spend")}</th><th class="n">${hd("impr", "Impressions")}</th><th class="n">Clicks</th><th class="n">${hd("ctr", "CTR")}</th>
-        <th class="n">${hd("leads", "Meta leads")}</th><th class="n">${hd("cpl", "Cost / lead")}</th>
+        <th class="n">${hd("leads", LEADS())}</th><th class="n">${hd("cpl", CPLN())}</th>
         <th class="n grp">${hd("crm", "CRM leads")}</th><th class="n">Visits</th><th class="n">Enrolled</th></tr></thead>
         <tbody>${rows || '<tr><td colspan="12" class="empty">No campaigns match.</td></tr>'}</tbody></table></div>`;
     } else {
       const ads = list.flatMap((c) => c.ads.map((a) => Object.assign({}, a, { c })));
       ads.sort((a, b) => by(sk)(a, b) || b.impr - a.impr);
       $("#gallery").innerHTML = ads.length ? `<div class="gallery">${ads.map((a, i) => `<article class="card">
-          ${a.img ? `<button class="pic" data-pic="${addPic(a, a.c)}" aria-label="Enlarge creative"><img src="data:image/jpeg;base64,${a.img}" alt="" loading="lazy"><span class="rank">#${i + 1}</span>${a.kind === "video" ? '<span class="vb">▶ Video</span>' : ""}</button>` : `<div class="pic" style="display:grid;place-items:center;color:var(--faint);font-size:12px;cursor:default">No preview<span class="rank">#${i + 1}</span></div>`}
+          ${!a.img && a.kind === "search" ? `<button class="pic serpbox" data-pic="${addPic(a, a.c)}" aria-label="Show the search ad">${serp(a)}<span class="rank">#${i + 1}</span></button>` : a.img ? `<button class="pic" data-pic="${addPic(a, a.c)}" aria-label="Enlarge creative"><img src="data:image/jpeg;base64,${a.img}" alt="" loading="lazy"><span class="rank">#${i + 1}</span>${a.kind === "video" ? '<span class="vb">▶ Video</span>' : ""}</button>` : `<div class="pic" style="display:grid;place-items:center;color:var(--faint);font-size:12px;cursor:default">No preview<span class="rank">#${i + 1}</span></div>`}
           <div class="body"><div class="cp">${dot(a.c.campusName)}${esc(short(a.c.campusName))} · ${esc(a.c.name)}</div>
-          <h4>${esc(a.title || a.ad || "Ad")}</h4><p>${esc(a.body) || '<span class="none">No ad text</span>'}</p>
-          <div class="ms num"><div>${a.impr >= 1e5 ? (a.impr / 1e5).toFixed(1) + " L" : int(a.impr)}<span>Impr.</span></div><div>${ctr(a)}<span>CTR</span></div><div>${dash(a.leads)}<span>Leads</span></div><div>${cpl(a)}<span>Cost / lead</span></div></div></div></article>`).join("")}</div>`
+          <h4>${esc(a.kind === "search" ? a.ad : a.title || a.ad || "Ad")}</h4><p>${esc(a.body) || '<span class="none">No ad text</span>'}</p>
+          <div class="ms num"><div>${a.impr >= 1e5 ? (a.impr / 1e5).toFixed(1) + " L" : int(a.impr)}<span>Impr.</span></div><div>${ctr(a)}<span>CTR</span></div><div>${dash(a.leads)}<span>${G() ? "Conv." : "Leads"}</span></div><div>${cpl(a)}<span>${CPLN()}</span></div></div></div></article>`).join("")}</div>`
         : '<div class="empty">No ads match.</div>';
     }
   }
@@ -345,17 +360,34 @@ details.defs ul { padding-left: 18px; }
     D = data;
     $("#gate").hidden = true; $("#app").hidden = false;
     $("#whoName").textContent = data.user || "";
-    if (data.missing || !data.campaigns.length) {
+    if (data.missing || !((data.campaigns || []).length || (data.google || []).length)) {
       $("#kpis").hidden = true; $("#sub").textContent = "";
       $("#campaigns").innerHTML = '<div class="empty">The creatives for this login are not ready yet. They are added in the next nightly refresh (06:00 IST).</div>';
       document.querySelector(".bar").hidden = true; return;
     }
-    const used = [...new Set(data.campaigns.map((c) => c.campus))].sort((a, b) => short(data.campuses[a]).localeCompare(short(data.campuses[b])));
-    $("#campus").innerHTML = (used.length > 1 ? '<option value="">All campuses</option>' : "") + used.map((i) => `<option value="${i}">${esc(short(data.campuses[i]))}</option>`).join("");
+    let ch = "meta"; try { ch = localStorage.getItem("gems-creatives-channel") || ch; } catch (e) {}
+    if (!(data.google || []).length) ch = "meta"; else if (!(data.campaigns || []).length) ch = "google";
+    $("#chan").querySelector('[data-ch="google"]').disabled = !(data.google || []).length;
     let v = "campaigns"; try { v = localStorage.getItem("gems-creatives-view") || v; } catch (e) {}
-    setView(v === "gallery" ? "gallery" : "campaigns");
+    VIEW = v === "gallery" ? "gallery" : "campaigns";
+    setChannel(ch);
   }
 
+  function setChannel(ch) {
+    CH = ch; KIND = ""; OPEN.clear();
+    $("#chan").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.ch === ch)));
+    $("#kind").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === "")));
+    $("#kind").querySelector('[data-k="search"]').hidden = !G();
+    $("#optLeads").textContent = G() ? "Most conversions" : "Most Meta leads";
+    $("#lbl").textContent = G() ? "Watch the video on YouTube" : "Watch the video on Facebook";
+    const keep = $("#campus").value, cs = (G() ? D.google : D.campaigns) || [];
+    const used = [...new Set(cs.map((c) => c.campus))].sort((a, b) => short(D.campuses[a]).localeCompare(short(D.campuses[b])));
+    $("#campus").innerHTML = (used.length > 1 ? '<option value="">All campuses</option>' : "") + used.map((i) => `<option value="${i}">${esc(short(D.campuses[i]))}</option>`).join("");
+    if ([...$("#campus").options].some((o) => o.value === keep)) $("#campus").value = keep;
+    try { localStorage.setItem("gems-creatives-channel", ch); } catch (e) {}
+    setView(VIEW);
+  }
+  $("#chan").onclick = (e) => { const b = e.target.closest("button"); if (b && !b.disabled && b.dataset.ch !== CH) setChannel(b.dataset.ch); };
   $("#campus").onchange = render; $("#sort").onchange = render; $("#q").oninput = render;
   document.querySelectorAll("[data-view]").forEach((b) => (b.onclick = () => setView(b.dataset.view)));
   $("#kind").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; KIND = b.dataset.k; $("#kind").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); render(); };
@@ -364,7 +396,9 @@ details.defs ul { padding-left: 18px; }
     const p = e.target.closest("[data-pic]");
     if (p) {
       e.stopPropagation(); const [a, c] = PICS[+p.dataset.pic];
-      $("#lbi").src = "data:image/jpeg;base64," + a.img; $("#lbc").textContent = `${short(c.campusName || D.campuses[c.campus])} · ${c.name}${a.ad ? " · " + a.ad : ""}`;
+      if (a.img) { $("#lbi").src = "data:image/jpeg;base64," + a.img; $("#lbi").hidden = false; $("#lbt").hidden = true; }
+      else { $("#lbi").hidden = true; $("#lbt").outerHTML = serp(a, true).replace('<div class="serp">', '<div class="serp" id="lbt">'); }
+      $("#lbc").textContent = `${short(c.campusName || D.campuses[c.campus])} · ${c.name}${a.ad ? " · " + a.ad : ""}`;
       const l = $("#lbl"); if (a.video) { l.href = a.video; l.hidden = false; } else l.hidden = true;
       $("#lb").hidden = false; $("#lbx").focus(); return;
     }
@@ -379,14 +413,14 @@ details.defs ul { padding-left: 18px; }
   $("#lb").onclick = (e) => { if (e.target.id === "lb") $("#lb").hidden = true; };
 
   $("#csv").onclick = () => {
-    const rows = [["Campus", "Campaign", "Ad", "Ad set", "Type", "Headline", "Text", "Spend (INR, before GST)", "Impressions", "Reach", "Clicks", "CTR %", "Meta leads", "Cost per lead (INR)", "Campaign CRM leads", "Campaign visits", "Campaign enrolled", "Video link"]];
+    const rows = [["Campus", "Campaign", "Ad", "Ad set", "Type", "Headline", "Text", "Spend (INR, before GST)", "Impressions", "Reach", "Clicks", "CTR %", LEADS(), "Cost per " + (G() ? "conversion" : "lead") + " (INR)", "Campaign CRM leads", "Campaign visits", "Campaign enrolled", "Video link"]];
     for (const c of filtered()) for (const a of c.ads)
-      rows.push([c.campusName, c.name, a.ad, a.adset, a.kind, a.title, a.body, a.spend.toFixed(2), a.impr, a.reach, a.clicks,
+      rows.push([c.campusName, c.name, a.ad, a.adset, a.kind, (a.hl || []).join(" | ") || a.title, (a.ds || []).join(" | ") || a.body, a.spend.toFixed(2), a.impr, a.reach, a.clicks,
         a.impr ? (100 * a.clicks / a.impr).toFixed(2) : "", a.leads, a.leads ? Math.round(a.spend / a.leads) : "",
         c.boosted ? "" : c.crm[0], c.boosted ? "" : c.crm[1], c.boosted ? "" : c.crm[2], a.video || ""]);
     const csv = "﻿" + rows.map((r) => r.map((v) => { const s = String(v ?? ""); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(",")).join("\n");
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-    a.download = "GEMS Marketing creatives - Meta " + D.until + ".csv"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    a.download = "GEMS Marketing creatives - " + (G() ? "Google " : "Meta ") + D.until + ".csv"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   };
 
   // test hook for local previews only: ?preview loads preview.json (never published)

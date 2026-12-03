@@ -57,7 +57,81 @@ def pull(until=None):
             rows.append([d, key, c["id"], c["name"].strip(), c.get("advertisingChannelType", ""), round(int(m["costMicros"]) / 1e6, 2),
                          int(m.get("impressions", 0)), int(m.get("clicks", 0)), round(leads.get((d, c["id"]), 0), 2)])
     rows.sort()
-    return {"made": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "since": SINCE, "until": until, "rows": rows}
+    out = {"made": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "since": SINCE, "until": until, "rows": rows}
+    try: out["ads"] = pull_ads(tok, until)   # for the Marketing creatives page; spend above never depends on it
+    except BaseException as e: print("ads for the creatives page skipped:", str(e)[:300])
+    return out
+
+
+_TXT = lambda lst: [x["text"].strip() for x in lst or [] if (x.get("text") or "").strip()]
+_AST = lambda lst: [x["asset"] for x in lst or [] if x.get("asset")]
+ADF = ("campaign.id, campaign.name, campaign.advertising_channel_type, ad_group.name, ad_group_ad.ad.id, ad_group_ad.ad.name, ad_group_ad.ad.type, "
+       "ad_group_ad.ad.final_urls, ad_group_ad.ad.responsive_search_ad.headlines, ad_group_ad.ad.responsive_search_ad.descriptions, "
+       "ad_group_ad.ad.responsive_search_ad.path1, ad_group_ad.ad.responsive_search_ad.path2, "
+       "ad_group_ad.ad.demand_gen_multi_asset_ad.marketing_images, ad_group_ad.ad.demand_gen_multi_asset_ad.square_marketing_images, "
+       "ad_group_ad.ad.demand_gen_multi_asset_ad.portrait_marketing_images, ad_group_ad.ad.demand_gen_multi_asset_ad.headlines, "
+       "ad_group_ad.ad.demand_gen_multi_asset_ad.descriptions, ad_group_ad.ad.demand_gen_video_responsive_ad.videos, "
+       "ad_group_ad.ad.demand_gen_video_responsive_ad.headlines, ad_group_ad.ad.demand_gen_video_responsive_ad.long_headlines, "
+       "ad_group_ad.ad.demand_gen_video_responsive_ad.descriptions, ad_group_ad.ad.video_responsive_ad.videos, "
+       "ad_group_ad.ad.video_responsive_ad.headlines, ad_group_ad.ad.video_responsive_ad.long_headlines, "
+       "ad_group_ad.ad.video_responsive_ad.descriptions, ad_group_ad.ad.responsive_display_ad.marketing_images, "
+       "ad_group_ad.ad.responsive_display_ad.square_marketing_images, ad_group_ad.ad.responsive_display_ad.headlines, "
+       "ad_group_ad.ad.responsive_display_ad.descriptions, ad_group_ad.ad.image_ad.image_url, "
+       "metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions")
+
+
+def pull_ads(tok, until):
+    """Every Google ad shown since SINCE, with its text, pictures and videos, for the Marketing creatives page (read-only).
+    Performance Max has no ads, so each asset group counts as one ad. Ad: {key, cid, campaign, ctype, group, id, name, type,
+    headlines, descriptions, path, url, images (urls), videos (YouTube ids), cost, impr, clicks, conv}"""
+    where = f"segments.date BETWEEN '{SINCE}' AND '{until}' AND metrics.impressions > 0"
+    ads = []
+    for cid, key in ACCOUNTS.items():
+        assets = {}
+        for r in _search(tok, cid, "SELECT asset.resource_name, asset.type, asset.image_asset.full_size.url, asset.youtube_video_asset.youtube_video_id "
+                                   "FROM asset WHERE asset.type IN ('IMAGE', 'YOUTUBE_VIDEO')"):
+            a = r["asset"]
+            assets[a["resourceName"]] = (a.get("imageAsset", {}).get("fullSize", {}).get("url"), a.get("youtubeVideoAsset", {}).get("youtubeVideoId"))
+        img = lambda lst: [assets[x][0] for x in lst if assets.get(x, (None,))[0]]
+        vid = lambda lst: [assets[x][1] for x in lst if assets.get(x, (None, None))[1]]
+        for r in _search(tok, cid, f"SELECT {ADF} FROM ad_group_ad WHERE {where}"):
+            c, ad, m = r["campaign"], r["adGroupAd"]["ad"], r["metrics"]
+            hl, ds, ims, vds, path = [], [], [], [], ""
+            for f in ("responsiveSearchAd", "demandGenMultiAssetAd", "demandGenVideoResponsiveAd", "videoResponsiveAd", "responsiveDisplayAd"):
+                x = ad.get(f)
+                if not x: continue
+                hl += _TXT(x.get("headlines")) + _TXT(x.get("longHeadlines")); ds += _TXT(x.get("descriptions"))
+                ims += img(_AST(x.get("marketingImages")) + _AST(x.get("squareMarketingImages")) + _AST(x.get("portraitMarketingImages")))
+                vds += vid(_AST(x.get("videos")))
+                path = "/".join(p for p in (x.get("path1"), x.get("path2")) if p)
+            if ad.get("imageAd", {}).get("imageUrl"): ims.append(ad["imageAd"]["imageUrl"])
+            ads.append(dict(key=key, cid=c["id"], campaign=c["name"].strip(), ctype=c.get("advertisingChannelType", ""), group=r["adGroup"].get("name", ""),
+                            id=ad.get("id", ""), name=ad.get("name", ""), type=ad.get("type", ""), headlines=hl, descriptions=ds, path=path,
+                            url=(ad.get("finalUrls") or [""])[0].split("?")[0], images=ims, videos=vds, cost=round(int(m.get("costMicros", 0)) / 1e6, 2),
+                            impr=int(m.get("impressions", 0)), clicks=int(m.get("clicks", 0)), conv=round(float(m.get("conversions", 0)), 2)))
+        groups = {}
+        for r in _search(tok, cid, f"SELECT campaign.id, campaign.name, campaign.advertising_channel_type, asset_group.id, asset_group.name, "
+                                   f"asset_group.final_urls, metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions FROM asset_group WHERE {where}"):
+            c, g, m = r["campaign"], r["assetGroup"], r["metrics"]
+            groups[g["resourceName"]] = dict(key=key, cid=c["id"], campaign=c["name"].strip(), ctype=c.get("advertisingChannelType", ""),
+                                             group=g.get("name", ""), id=g.get("id", ""), name=g.get("name", ""), type="ASSET_GROUP",
+                                             headlines=[], descriptions=[], path="", url=(g.get("finalUrls") or [""])[0].split("?")[0], images=[], videos=[],
+                                             cost=round(int(m.get("costMicros", 0)) / 1e6, 2), impr=int(m.get("impressions", 0)),
+                                             clicks=int(m.get("clicks", 0)), conv=round(float(m.get("conversions", 0)), 2))
+        if groups:
+            for r in _search(tok, cid, "SELECT asset_group.resource_name, asset_group_asset.field_type, asset.text_asset.text, "
+                                       "asset.image_asset.full_size.url, asset.youtube_video_asset.youtube_video_id FROM asset_group_asset"):
+                g = groups.get(r["assetGroup"]["resourceName"])
+                if not g: continue
+                ft, a = r["assetGroupAsset"].get("fieldType", ""), r["asset"]
+                t = (a.get("textAsset") or {}).get("text", "").strip()
+                if ft in ("HEADLINE", "LONG_HEADLINE") and t: g["headlines"].append(t)
+                elif ft == "DESCRIPTION" and t: g["descriptions"].append(t)
+                elif ft in ("MARKETING_IMAGE", "SQUARE_MARKETING_IMAGE", "PORTRAIT_MARKETING_IMAGE") and a.get("imageAsset"):
+                    g["images"].append(a["imageAsset"].get("fullSize", {}).get("url"))
+                elif ft == "YOUTUBE_VIDEO" and a.get("youtubeVideoAsset"): g["videos"].append(a["youtubeVideoAsset"].get("youtubeVideoId"))
+            ads += list(groups.values())
+    return ads
 
 
 def _secrets():   # the CRM token (key:secret, with or without "token ") and the Meta token, whichever this machine has
@@ -106,6 +180,7 @@ if __name__ == "__main__":
         assert back and back["rows"] == g["rows"], "sealed file does not open again: " + how
         tot = {}
         for r in g["rows"]: tot[r[1]] = tot.get(r[1], 0) + r[5]
+        print("ads for the creatives page:", len(g.get("ads", [])))
         print("google_ads.enc written,", len(g["rows"]), "campaign-days", g["since"], "to", g["until"], "|", how)
         for k, v in sorted(tot.items()): print(f"  {k:12} Rs {v:12,.2f}")
     else:

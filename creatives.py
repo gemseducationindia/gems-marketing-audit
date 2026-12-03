@@ -143,6 +143,51 @@ def build(meta_get, meta_campus, campuses, labels, L, label_of, diag):
     return dict(since=SINCE, until=today, campaigns=camps)
 
 
+GTYPE = {"RESPONSIVE_SEARCH_AD": "Search ad", "DEMAND_GEN_MULTI_ASSET_AD": "Demand Gen image ad", "DEMAND_GEN_VIDEO_RESPONSIVE_AD": "Demand Gen video ad",
+         "VIDEO_RESPONSIVE_AD": "YouTube video ad", "RESPONSIVE_DISPLAY_AD": "Display ad", "IMAGE_AD": "Image ad", "ASSET_GROUP": "Performance Max asset group"}
+
+
+def build_google(g, ga_campus, label_of, campuses, labels, L):
+    """Google ads (google_ads.py pull_ads, inside google_ads.enc) in the same shape as build()'s Meta campaigns. Search ads have no
+    picture: the page draws them as a search result from their headlines and descriptions. Conversions are Google's own count."""
+    crm = {}
+    for x in L:
+        k = crm.setdefault((x[1], labels[x[11]]), [0, 0, 0]); k[0] += 1; k[1] += x[7]; k[2] += x[15]
+    def one(a):
+        vid = (a.get("videos") or [None])[0]
+        img = None   # the first picture that loads: the ad's images, then its videos' YouTube thumbnails
+        for u in (a.get("images") or []) + ["https://i.ytimg.com/vi/%s/hqdefault.jpg" % v for v in a.get("videos") or []]:
+            img = _picture(u)
+            if img: break
+        kind = "search" if a["type"] == "RESPONSIVE_SEARCH_AD" else "video" if vid else "image"
+        hl, ds = a.get("headlines") or [], a.get("descriptions") or []
+        return dict(adset=a.get("group", ""), ad=GTYPE.get(a["type"], a.get("name") or "Ad"), title=" | ".join(hl[:3]), body=ds[0] if ds else "",
+                    hl=hl[:15], ds=ds[:4], url=a.get("url", ""), path=a.get("path", ""), img=img,
+                    video="https://www.youtube.com/watch?v=" + vid if vid else None, kind=kind, spend=a["cost"], impr=a["impr"], reach=0,
+                    clicks=a["clicks"], leads=a["conv"])
+    with ThreadPoolExecutor(8) as ex: built = list(ex.map(one, g))
+    out, skipped = {}, {}
+    for a, b in zip(g, built):
+        camp = ga_campus(a["key"], a["campaign"])
+        if camp not in campuses: skipped[a["campaign"]] = skipped.get(a["campaign"], 0) + a["cost"]; continue
+        k = (camp, a["cid"])
+        if k not in out:
+            ci = campuses.index(camp); tags = sorted(set(label_of(camp, a["campaign"], a["ctype"])))   # a renamed campaign has two tags
+            tot = [sum(crm.get((ci, t), [0, 0, 0])[i] for t in tags) for i in range(3)]
+            out[k] = dict(campus=ci, name=a["campaign"], tag=" / ".join(tags), boosted=False, ads=[], crm=tot)
+        out[k]["ads"].append(b)
+    camps = []
+    for c in out.values():
+        c["ads"].sort(key=lambda a: (-a["spend"], -a["impr"]))
+        for f in ("spend", "impr", "clicks", "leads"): c[f] = round(sum(a[f] for a in c["ads"]), 2)
+        camps.append(c)
+    camps.sort(key=lambda c: -c["impr"])
+    for k, v in ERR.items(): print("Google creatives error:", k, v)
+    print("Google creatives:", len(built), "ads in", len(camps), "campaigns,", sum(1 for b in built if b["img"]), "pictures; no campus:", skipped)
+    return camps
+
+
 def subset(cre, cmap):
     """Only the allowed campuses' campaigns, campus re-indexed as publish.py does for the funnel."""
-    return dict(cre, campaigns=[dict(c, campus=cmap[c["campus"]]) for c in cre["campaigns"] if c["campus"] in cmap])
+    pick = lambda cs: [dict(c, campus=cmap[c["campus"]]) for c in cs if c["campus"] in cmap]
+    return dict(cre, campaigns=pick(cre.get("campaigns", [])), google=pick(cre.get("google", [])))
