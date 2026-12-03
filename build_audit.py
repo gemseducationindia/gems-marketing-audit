@@ -5,7 +5,8 @@ Writes audit.json.
 Usage: python3 build_audit.py
 Needs the CRM token (CRM_TOKEN, or ~/.gems_crm_token) and the live sheet IDs (MARKETING_SHEETS, or ~/.gems_marketing_audit_sheets.json:
 {"Edelytics": id, "EchoVME": id, "Because": id}); the IDs stay off this public repo. Meta spend comes from the
-Meta Marketing API when META_TOKEN is set (see the Meta block below). Admissions and revenue come from the CRM itself
+Meta Marketing API when META_TOKEN is set (see the Meta block below). Google spend comes from the Google Ads API via google_ads.enc,
+which Claude's daily scheduled task refreshes before 06:00 IST (see google_ads.py); without it, from the agency sheets. Admissions and revenue come from the CRM itself
 (deals and the fee payments recorded on them). Parents' voice comes from the
 call audit repo (CALL_AUDIT_DIR, default the local clone). GitHub Actions runs this nightly (.github/workflows/nightly.yml).
 """
@@ -431,6 +432,57 @@ for (day, camp, campaign), (r, g, tab_ch) in bec.items():
     ch = tab_ch or ("Google" if "google" in str(g(r, "source") or "").lower() else "Meta")
     spend("Because", day, camp, ch, money(g(r, "cost")), impr=g(r, "impr"),
           reach=g(r, "reach"), clicks=g(r, "clicks"), ag_leads=g(r, "leads"), campaign=campaign)
+
+# Google: spend straight from the Google Ads API (Jay, 3 Dec: "API replaces sheets"). Claude's daily scheduled task pulls every campus
+# ad account into google_ads.enc (see google_ads.py) before this build runs. When the file opens, every Google row read from the
+# agency sheets above is dropped and the API's rows are used; the sheets stay only as a cross-check in the diagnostics. When it
+# doesn't open (missing, or the tokens changed), the sheets stay the Google source as before, and the log says why.
+import google_ads
+_g, _how = google_ads.load()
+if _g:
+    GA_CAMPUS = {"GMS Kochi": "GEMS Millennium School - Kochi", "GMA Kochi": "GEMS Modern Academy - Kochi"}
+    def ga_campus(key, name):   # a campaign naming another city (Coimbatore's account runs "Echovme | Branding | Raipur") goes there
+        return city_campus(re.sub(r"[|_\-]", " ", name)) or GA_CAMPUS.get(key) or city_campus(key)
+    # Google campaign -> the tag its CRM leads carry, where the two names differ (campus, Google campaign name, from day or None)
+    GA_LABEL = [("GEMS Millennium School - Gurugram", "Google Ads - Search - Brand Keywords", None, "brand"),
+                ("GEMS Millennium School - Gurugram", "Google Ads - Search - Generic Keywords", None, "generic"),
+                ("GEMS Millennium School - Vikhroli", "Echovme | Leads | Pmax", None, "vikhroli-Pmax"),
+                # Indirapuram's search leads were tagged "Google Ads - Search Ad" until Edelytics renamed the campaigns on 4 Nov
+                ("GEMS Millennium School - Indirapuram", "Search Ads - Indirapuram Keywords", "2026-11-04", "Google Ads - Search Ads - Indirapuram Keywords"),
+                ("GEMS Millennium School - Indirapuram", "Search Ads - Indirapuram Keywords", None, "Google Ads - Search Ad"),
+                ("GEMS Millennium School - Indirapuram", "Search Ads - Ghaziabad Keywords", "2026-11-04", "Google Ads - Search Ads - Ghaziabad Keywords"),
+                ("GEMS Millennium School - Indirapuram", "Search Ads - Ghaziabad Keywords", None, "Google Ads - Search Ad"),
+                ("GEMS School of Excellence - Jodhpur", "Search Ads - Comp. Keywords", None, "Google Ads - Search Ads - Comp. Keywords")]
+    def ga_campaign(camp, name, ctype, day=""):
+        """The campaign row the spend sits on: the one the CRM's leads are labelled with, so spend and leads share a row."""
+        for c_, n_, since_, label_ in GA_LABEL:
+            if c_ == camp and n_ == name and (since_ is None or day >= since_): return label_
+        if camp in ECHO_GOOGLE:   # EchoVME: search -> the school's search campaign, branding -> one branding row, others by name
+            return ECHO_GOOGLE[camp] if ctype == "SEARCH" else ECHO_BRANDING if "branding" in name.lower() else name
+        tab = next((k[0] for k in EDE_CAMPAIGN if campus_of(k[0]) == camp), None)
+        for n in (name, re.sub(r"(?i)\bsearch\s*-\s*", "", name)):   # Gurugram's "Google Ads - Search - Brand Keywords" = sheet's "Google Ads - Brand Keywords"
+            if EDE_CAMPAIGN.get((tab, n)): return EDE_CAMPAIGN[(tab, n)]
+            if n in CRM_CAMPS[(camp, "Google")]: return n
+        return name
+    _sheet = C.defaultdict(lambda: [0.0, ""])   # (campus) -> [sheet Google spend, last sheet day], for the cross-check below
+    for x in SP:
+        if channels[x[2]] == "Google": s_ = _sheet[campuses[x[1]]]; s_[0] += x[3]; s_[1] = max(s_[1], x[0])
+    SP[:] = [x for x in SP if channels[x[2]] != "Google"]
+    _api, _unk = C.defaultdict(float), C.Counter()
+    for day, key, cid_, name, ctype, cost, impr, clicks, lf in _g["rows"]:
+        camp = ga_campus(key, name)
+        if not camp: _unk[(key, name)] += cost; continue
+        spend("Google API", dt.datetime.fromisoformat(day), camp, "Google", cost, impr=impr, clicks=clicks, ag_leads=lf,
+              campaign=ga_campaign(camp, name, ctype, day))
+        if day <= _sheet[camp][1]: _api[camp] += cost
+    for k, v in _unk.items(): diag("GOOGLE API no campus", " | ".join(k), round(v))
+    for camp, (sv, upto) in sorted(_sheet.items()):
+        diag(f"GOOGLE sheet vs API {camp:40} to {upto}: sheet {round(sv):>8} api {round(_api[camp]):>8}")
+    for k in sorted({(ga_campus(r[1], r[3]), r[3], ga_campaign(ga_campus(r[1], r[3]), r[3], r[4], r[0])) for r in _g["rows"] if ga_campus(r[1], r[3])}):
+        diag("GOOGLE", k[0], "|", k[1], "->", k[2])
+    print("Google Ads API:", len(_g["rows"]), "campaign-days, pulled", _g["made"], "(" + _how + "); sheet Google rows dropped")
+else:
+    print("Google Ads API not used, Google spend from the agency sheets:", _how)
 
 # Meta: spend straight from the Meta Marketing API (META_TOKEN, a system user with ads_read on the GEMS ad accounts), one row per day
 # and campaign. Ad accounts aren't one per campus (the Kochi GMS account also runs GMA Kochi; the Coimbatore account runs branding for
