@@ -7,7 +7,7 @@ Based on the "GEMS Campaign Live Sheet" a colleague of Jay built (Dec 2026): the
 highest-spend ad, and its campaign-to-campus overrides are in meta_campaign_campus.json (used when the campaign, ad set and
 ad account names don't name a campus).
 """
-import base64, io, json, os, re, urllib.parse, urllib.request
+import base64, io, json, os, re, urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -17,12 +17,32 @@ CREATIVE = ("creative.thumbnail_width(480).thumbnail_height(480){thumbnail_url,i
             "object_story_spec,asset_feed_spec}")
 
 
+ERR = {}   # first error of each kind, printed in the run log (Meta's message only, never the URL, which holds the token)
+
+
 def _one(path, **q):
     url = GRAPH + path + "?" + urllib.parse.urlencode({**q, "access_token": os.environ["META_TOKEN"].strip()})
     for k in range(3):
         try: return json.load(urllib.request.urlopen(url, timeout=120))
-        except Exception:
-            if k == 2: return {}
+        except urllib.error.HTTPError as e:
+            try: msg = json.load(e).get("error", {}).get("message", "")
+            except Exception: msg = ""
+            ERR.setdefault("graph %s" % e.code, msg[:200])
+            if e.code < 500: return {}
+        except Exception as e:
+            ERR.setdefault("graph " + type(e).__name__, str(e)[:120])
+    return {}
+
+
+def _many(ids, fields):
+    """{id: object} for many ids, 50 per call; a call Meta refuses is retried 10 at a time, then one by one."""
+    out = {}
+    for size in (50, 10, 1):
+        left = [i for i in ids if i not in out]
+        if not left: break
+        for n in range(0, len(left), size):
+            out.update(_one("", ids=",".join(left[n:n + size]), fields=fields))
+    return out
 
 
 def _text(cr):
@@ -46,7 +66,8 @@ def _picture(url):
         im = Image.open(io.BytesIO(raw)).convert("RGB"); im.thumbnail((320, 320))
         b = io.BytesIO(); im.save(b, "JPEG", quality=66, optimize=True)
         return base64.b64encode(b.getvalue()).decode()
-    except Exception:
+    except Exception as e:
+        ERR.setdefault("picture " + type(e).__name__, str(e)[:120])
         return None
 
 
@@ -71,13 +92,11 @@ def build(meta_get, meta_campus, campuses, labels, L, label_of, diag):
     for k, v in skipped.items(): diag("CREATIVES no campus", k, v)
 
     # creatives, 50 ads per call
-    ids = [r["ad_id"] for _, r in ads]; cr = {}
-    for i in range(0, len(ids), 50):
-        cr.update(_one("", ids=",".join(ids[i:i + 50]), fields=CREATIVE))
+    ids = [r["ad_id"] for _, r in ads]
+    cr = _many(ids, CREATIVE)
     vids = sorted({(cr.get(i) or {}).get("creative", {}).get("video_id") for i in ids} - {None})
-    vinfo = {}
-    for i in range(0, len(vids), 50):
-        vinfo.update(_one("", ids=",".join(vids[i:i + 50]), fields="picture,permalink_url"))
+    vinfo = _many(vids, "picture,permalink_url")
+    print("Meta creatives: creative found for", sum(1 for i in ids if (cr.get(i) or {}).get("creative")), "of", len(ids), "ads,", len(vids), "videos")
 
     def one_ad(item):
         camp, r = item
@@ -114,6 +133,7 @@ def build(meta_get, meta_campus, campuses, labels, L, label_of, diag):
         c["spend"] = round(c["spend"], 2)
         camps.append(c)
     camps.sort(key=lambda c: -c["impr"])
+    for k, v in ERR.items(): print("Meta creatives error:", k, v)
     print("Meta creatives:", len(rows), "ads in", len(camps), "campaigns,", sum(1 for a in rows if a["img"]), "pictures")
     return dict(since=SINCE, until=today, campaigns=camps)
 
