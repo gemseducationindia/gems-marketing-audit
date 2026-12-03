@@ -523,7 +523,7 @@ label.ck input { width: 16px; height: 16px; accent-color: var(--navy); margin: 0
     const k = await crypto.subtle.importKey("raw", await crypto.subtle.decrypt({ name: "RSA-OAEP" }, PK, b.slice(0, 256)), "AES-GCM", false, ["decrypt"]);
     const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(256, 268) }, k, b.slice(268));
     const data = JSON.parse(await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"))).text());
-    data.user = inner.name;
+    data.user = (SESS && SESS.name) || inner.name;   // signed in from the Reports Hub: the hub login's own name
     ME = { admin: !!entry.admin, pk: inner.pk, name: inner.name }; GH = null;
     if (entry.gh) try { GH = new TextDecoder().decode(await crypto.subtle.decrypt({ name: "RSA-OAEP" }, PK, b64(entry.gh))); } catch (e) {}
     return data;
@@ -982,7 +982,7 @@ label.ck input { width: 16px; height: 16px; accent-color: var(--navy); margin: 0
     const bn = banner(); if (bn) parts.push(bn);
     if (!GH) parts.push(tokenSetup());
 
-    const all = Object.entries(U.logins).map(([u, e]) => ({ u, e, name: U.names[u] || "(name not recorded)", kind: kindOf(e) }));
+    const all = Object.entries(U.logins).filter(([, e]) => !e.hub && !e.service).map(([u, e]) => ({ u, e, name: U.names[u] || "(name not recorded)", kind: kindOf(e) }));
     const count = (k) => all.filter((r) => r.kind === k).length;
     const stat = (k, label, n) => h("button", { class: "stat" + (U.f === k ? " on" : ""), onclick: () => { U.f = k; renderUsers(); } }, h("span", { class: "n" }, String(n)), h("span", { class: "l" }, label));
     parts.push(h("div", { class: "stats" }, stat("all", "All logins", all.length), stat("admin", "Admins", all.filter((r) => r.e.admin).length),
