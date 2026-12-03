@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>GEMS Meta Creatives</title>
+<title>GEMS Marketing Creatives</title>
 <link rel="icon" href="../favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -134,7 +134,7 @@ details.defs ul { padding-left: 18px; }
 <div id="gate" hidden>
   <form class="signin" id="signin" autocomplete="on">
     <span class="logo"><img src="../logo.png" alt="GEMS" width="28" height="28">GEMS Education</span>
-    <h1>Meta Creatives</h1>
+    <h1>Marketing Creatives</h1>
     <p>Sign in with your marketing audit login.</p>
     <div class="fields">
       <input id="user" name="username" placeholder="Username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
@@ -150,7 +150,7 @@ details.defs ul { padding-left: 18px; }
   <div class="top">
     <div class="wrap">
       <nav class="nav">
-        <span class="logo"><img src="../logo.png" alt="GEMS" width="28" height="28">Meta Creatives</span>
+        <span class="logo"><img src="../logo.png" alt="GEMS" width="28" height="28">Marketing Creatives</span>
         <div class="tabs" role="tablist">
           <button class="tab" role="tab" data-view="campaigns" aria-selected="true">Campaigns</button>
           <button class="tab" role="tab" data-view="gallery" aria-selected="false">Ad gallery</button>
@@ -162,6 +162,7 @@ details.defs ul { padding-left: 18px; }
         <button class="tab" role="tab" data-view="gallery" aria-selected="false">Ad gallery</button>
       </div>
       <div class="bar">
+        <div class="seg" role="group" aria-label="Channel"><button aria-pressed="true">Meta</button><button aria-pressed="false" disabled title="Google ads are coming next" style="cursor:default;color:var(--faint)">Google · soon</button></div>
         <select id="campus" aria-label="Campus"></select>
         <div class="seg" id="kind" role="group" aria-label="Creative type">
           <button aria-pressed="true" data-k="">All</button><button aria-pressed="false" data-k="video">Video</button><button aria-pressed="false" data-k="image">Image</button>
@@ -346,7 +347,7 @@ details.defs ul { padding-left: 18px; }
     $("#whoName").textContent = data.user || "";
     if (data.missing || !data.campaigns.length) {
       $("#kpis").hidden = true; $("#sub").textContent = "";
-      $("#campaigns").innerHTML = '<div class="empty">The Meta creatives for this login are not ready yet. They are added in the next nightly refresh (06:00 IST).</div>';
+      $("#campaigns").innerHTML = '<div class="empty">The creatives for this login are not ready yet. They are added in the next nightly refresh (06:00 IST).</div>';
       document.querySelector(".bar").hidden = true; return;
     }
     const used = [...new Set(data.campaigns.map((c) => c.campus))].sort((a, b) => short(data.campuses[a]).localeCompare(short(data.campuses[b])));
@@ -385,7 +386,7 @@ details.defs ul { padding-left: 18px; }
         c.boosted ? "" : c.crm[0], c.boosted ? "" : c.crm[1], c.boosted ? "" : c.crm[2], a.video || ""]);
     const csv = "﻿" + rows.map((r) => r.map((v) => { const s = String(v ?? ""); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(",")).join("\n");
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-    a.download = "GEMS Meta creatives " + D.until + ".csv"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    a.download = "GEMS Marketing creatives - Meta " + D.until + ".csv"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   };
 
   // test hook for local previews only: ?preview loads preview.json (never published)
