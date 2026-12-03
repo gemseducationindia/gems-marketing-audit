@@ -223,7 +223,7 @@ details.defs ul { padding-left: 18px; }
     const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveBits"]);
     return crypto.subtle.deriveBits({ name: "PBKDF2", salt: b64(entry.salt), iterations: entry.iter, hash: "SHA-256" }, base, 256);
   }
-  async function unlock(entry, raw) {
+  async function unlock(entry, raw, name) {
     const kek = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
     const kb = b64(entry.key);
     const inner = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: kb.slice(0, 12) }, kek, kb.slice(12))));
@@ -234,7 +234,7 @@ details.defs ul { padding-left: 18px; }
     const k = await crypto.subtle.importKey("raw", await crypto.subtle.decrypt({ name: "RSA-OAEP" }, pk, b.slice(0, 256)), "AES-GCM", false, ["decrypt"]);
     const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(256, 268) }, k, b.slice(268));
     const data = JSON.parse(await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"))).text());
-    data.user = inner.name;
+    data.user = name || inner.name;   // signed in from the Reports Hub: the hub login's own name
     return data;
   }
   const showGate = () => { $("#gate").hidden = false; $("#app").hidden = true; $("#user").focus(); };
@@ -430,7 +430,7 @@ details.defs ul { padding-left: 18px; }
   (async () => {
     const s = store.get();
     if (s && s.u && s.k) {
-      try { const entry = (await users())[s.u]; if (entry) { boot(await unlock(entry, b64(s.k))); return; } } catch (e) {}
+      try { const entry = (await users())[s.u]; if (entry) { boot(await unlock(entry, b64(s.k), s.name)); return; } } catch (e) {}
       store.clear();
     }
     showGate();

@@ -20,6 +20,16 @@ jobs:
       - run: pip install openpyxl==3.1.5 cryptography==43.0.3 pillow==11.0.0
       - run: python build_audit.py
         env: {CRM_TOKEN: "${{ secrets.CRM_TOKEN }}", MARKETING_SHEETS: "${{ secrets.MARKETING_SHEETS }}", META_TOKEN: "${{ secrets.META_TOKEN }}", CALL_AUDIT_DIR: ca}
+      - name: Reports Hub logins (every hub login gets the marketing audit for its own campuses, opened signed in from the hub; hub_sync.py)
+        run: |
+          # in a clean copy of main, so the build's files stay out of it; pushed before publish.py reads logins.json from main
+          git config --global user.name "GEMS Marketing Audit bot"; git config --global user.email "gemseducationindia@users.noreply.github.com"
+          git fetch -q origin main && git worktree add -q --detach /tmp/hub origin/main && cd /tmp/hub
+          python hub_sync.py
+          git add logins.json docs/hub.json
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Reports Hub logins sync $(date -u +%F)"
+          git push -q origin HEAD:main || { git fetch -q origin main && git rebase -q origin/main && git push -q origin HEAD:main; }
       - name: Encrypt per login (logins.json as it is now on main, in case the Users tab changed it during the build)
         run: |
           git fetch -q origin main && git checkout -q origin/main -- logins.json
