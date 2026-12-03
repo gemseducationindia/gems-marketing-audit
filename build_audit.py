@@ -601,15 +601,23 @@ PERS = [[campuses.index(p["campus"]), channels.index(p["channel"]), p["persona"]
 # Meta creative analysis (docs/creatives/): every Meta ad since 1 Sep with its picture and text, see creatives.py. A failure here
 # never stops the funnel refresh; the creatives page then keeps showing the last published copy.
 CRE = None
+import creatives
 if os.environ.get("META_TOKEN"):
     try:
-        import creatives
         def _label(camp, name):   # the campaign as the CRM tags it, the same mapping as the Meta spend rows above
             tab = next((k[0] for k in EDE_CAMPAIGN if campus_of(k[0]) == camp), None)
             return EDE_CAMPAIGN.get((tab, "Meta Ads - " + name)) or name
         CRE = creatives.build(meta_get, meta_campus, campuses, labels, L, _label, diag)
     except BaseException as e:
         print("Meta creatives skipped:", type(e).__name__, str(e)[:200])
+# Google ads for the same page, from google_ads.enc (the daily Google Ads pull), campus and CRM tag as for Google spend above
+if _g and _g.get("ads"):
+    try:
+        CRE = CRE or dict(since=creatives.SINCE, until=dt.date.today().isoformat(), campaigns=[])
+        CRE["google"] = creatives.build_google(_g["ads"], ga_campus, lambda c, n, t: (ga_campaign(c, n, t, ""), ga_campaign(c, n, t, "9999")), campuses, labels, L)
+        CRE["google_until"] = _g.get("until")
+    except BaseException as e:
+        print("Google creatives skipped:", type(e).__name__, str(e)[:200])
 
 now = dt.datetime.utcnow() + dt.timedelta(hours=5, minutes=30)
 out = dict(taken=now.strftime("%d %b %Y, %I:%M %p IST"), today=now.date().isoformat(), campuses=campuses, channels=channels,
