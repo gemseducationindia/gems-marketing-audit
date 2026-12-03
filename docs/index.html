@@ -551,14 +551,33 @@ label.ck input { width: 16px; height: 16px; accent-color: var(--navy); margin: 0
   }
   const showGate = () => { $("#gate").hidden = false; $("#app").hidden = true; $("#user").focus(); };
 
+  // the Reports Hub's username and password work here too: they open the hub login's key, which opens its linked marketing login
+  // (docs/hub.json, made by hub_sync.py). Returns that login's session {u, k, name}.
+  async function hubSession(name, pass) {
+    const hx = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    const pu = hx(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("gems-productivity:" + name.trim().toLowerCase()))).slice(0, 32);
+    const pe = (await (await fetch("/gems-team-productivity/users.json?t=" + Date.now(), { cache: "no-store" })).json())[pu];
+    if (!pe) throw new Error("no hub user");
+    const kek = await crypto.subtle.importKey("raw", await derive(pe, pass), "AES-GCM", false, ["decrypt"]);
+    const kb = b64(pe.key);
+    const inner = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: kb.slice(0, 12) }, kek, kb.slice(12))));
+    const pk = await crypto.subtle.importKey("pkcs8", b64(inner.pk), { name: "RSA-OAEP", hash: "SHA-256" }, false, ["decrypt"]);
+    const sealed = (await (await fetch("/gems-marketing-audit/hub.json?t=" + Date.now(), { cache: "no-store" })).json())[pu];
+    if (!sealed) throw new Error("no marketing link yet");
+    const s = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "RSA-OAEP" }, pk, b64(sealed))));
+    return { u: s.u, k: s.k, name: inner.name };
+  }
+  async function signIn(name, pass) {   // a marketing audit login first, else the Reports Hub login
+    const u = await uidOf(name), entry = (await users())[u];
+    if (entry) try { const raw = await derive(entry, pass); const data = await unlock(entry, raw); SESS = { u, k: toB64(raw) }; return data; } catch (e) {}
+    const s = await hubSession(name, pass), he = (await users())[s.u];
+    if (!he) throw new Error("not published yet");
+    SESS = s; return unlock(he, b64(s.k));
+  }
   $("#signin").addEventListener("submit", async (e) => {
     e.preventDefault(); $("#err").textContent = ""; $("#go").disabled = true; $("#go").textContent = "Signing in…";
     try {
-      const u = await uidOf($("#user").value), entry = (await users())[u];
-      if (!entry) throw new Error("no user");
-      const raw = await derive(entry, $("#pass").value);
-      const data = await unlock(entry, raw);
-      SESS = { u, k: toB64(raw) };
+      const data = await signIn($("#user").value, $("#pass").value);
       if ($("#keep").checked) store.set(SESS);
       $("#pass").value = "";
       boot(data);
