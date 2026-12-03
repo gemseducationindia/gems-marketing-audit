@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>GEMS Marketing Creatives</title>
+<link rel="icon" href="../favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Same look as the marketing audit: light only, GEMS navy and cyan, Apple-style neutrals. School colours on campus dots:
+   GMS maroon, GSE navy, GMA and Little GEMS gold. */
+:root {
+  --navy: #041E42; --cyan: #00A3E0; --cyan-ink: #0077A8; --tint: #E8F6FC;
+  --bg: #FFFFFF; --soft: #F5F5F7; --line: #E5E5EA; --line-2: #D2D2D7;
+  --ink: #1D1D1F; --ink-2: #424245; --muted: #6E6E73; --faint: #A1A1A6;
+  --bad: #C4302B; --gms: #751e2e; --gse: #1b2a5c; --gma: #a07c2c;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body { font: 15px/1.47 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; }
+button, select, input { font: inherit; color: inherit; letter-spacing: inherit; }
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; border-radius: 6px; }
+.num { font-variant-numeric: tabular-nums; }
+.wrap { max-width: 1440px; margin: 0 auto; padding-inline: 16px; }
+@media (min-width: 900px) { .wrap { padding-inline: 32px; } }
+
+/* sign in */
+#gate { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; background: linear-gradient(180deg, #FFFFFF 0%, var(--soft) 100%); }
+.signin { width: 100%; max-width: 380px; display: grid; gap: 22px; text-align: center; }
+.logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; color: var(--navy); white-space: nowrap; }
+.logo img { width: 28px; height: 28px; }
+.signin .logo { justify-self: center; } .signin .logo img { width: 40px; height: 40px; }
+.signin h1 { font-size: 40px; line-height: 1.08; font-weight: 600; letter-spacing: -0.03em; margin: 0; }
+.signin p { margin: -10px 0 0; color: var(--muted); font-size: 17px; }
+.fields { display: grid; border: 1px solid var(--line-2); border-radius: 12px; overflow: hidden; background: #fff; text-align: left; }
+.fields input { font-size: 17px; border: 0; padding: 15px 16px; background: transparent; outline: none; }
+.fields input + input { border-top: 1px solid var(--line); }
+.fields:focus-within { border-color: var(--cyan); box-shadow: 0 0 0 4px var(--tint); }
+.keep { display: flex; gap: 8px; align-items: center; justify-content: center; color: var(--muted); font-size: 14px; }
+.btn-primary { border: 0; background: var(--navy); color: #fff; border-radius: 980px; padding: 13px 22px; font-size: 17px; font-weight: 500; cursor: pointer; }
+.btn-primary[disabled] { opacity: .6; cursor: progress; }
+.err { color: var(--bad); font-size: 14px; min-height: 1.2em; margin: -8px 0 0; }
+
+/* nav + filters */
+.top { position: sticky; top: 0; z-index: 30; background: rgba(255,255,255,.9); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid var(--line); }
+.nav { height: 52px; display: flex; align-items: center; gap: 16px; }
+.tabs { display: flex; gap: 4px; }
+.tab { border: 0; background: transparent; padding: 6px 12px; border-radius: 980px; font-size: 14px; color: var(--ink-2); cursor: pointer; white-space: nowrap; }
+.tab:hover { background: var(--soft); }
+.tab[aria-selected="true"] { background: var(--ink); color: #fff; }
+.who { margin-left: auto; display: flex; align-items: center; gap: 14px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.who b { color: var(--ink); font-weight: 500; }
+.link { border: 0; background: none; color: var(--cyan-ink); cursor: pointer; padding: 4px 0; font-size: 13px; text-decoration: none; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 0 12px; }
+.bar select, .bar input { background: #fff; border: 1px solid var(--line-2); border-radius: 980px; padding: 7px 14px; font-size: 14px; min-width: 0; }
+.bar input { flex: 1 1 200px; max-width: 320px; }
+.seg { display: inline-flex; background: var(--soft); border-radius: 980px; padding: 2px; }
+.seg button { border: 0; background: transparent; padding: 5px 12px; border-radius: 980px; font-size: 13px; cursor: pointer; color: var(--ink-2); }
+.seg button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 0 0 1px var(--line-2); }
+.bar .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.btn { border: 1px solid var(--line-2); background: #fff; border-radius: 980px; padding: 7px 14px; font-size: 14px; cursor: pointer; }
+.btn:hover { border-color: var(--ink-2); }
+.mtabs { display: none !important; }
+@media (max-width: 760px) { .who .name, .nav .tabs { display: none; } .mtabs { display: flex !important; padding-bottom: 6px; } .bar .right { margin-left: 0; } }
+
+/* totals */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin: 20px 0 8px; }
+.kpi { background: #fff; padding: 14px 16px; }
+.kpi span { display: block; font-size: 12px; color: var(--muted); }
+.kpi b { display: block; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; margin-top: 2px; }
+.sub { color: var(--muted); font-size: 13px; margin: 0 0 18px; }
+
+/* campaigns table */
+.scroll { overflow: auto; border: 1px solid var(--line); border-radius: 14px; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 1060px; font-size: 14px; }
+th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { position: sticky; top: 0; background: var(--soft); color: var(--muted); font-size: 12px; font-weight: 500; white-space: nowrap; z-index: 1; }
+th.n, td.n { text-align: right; white-space: nowrap; }
+th button { all: unset; cursor: pointer; } th button:hover { color: var(--ink); } th button[aria-sort] { color: var(--ink); font-weight: 600; }
+th.grp { border-left: 1px solid var(--line); } td.grp { border-left: 1px solid var(--line); }
+tr.camp { cursor: pointer; } tr.camp:hover td { background: #FAFAFC; }
+tr.camp.open td { background: var(--tint); }
+td.name { min-width: 230px; max-width: 300px; font-weight: 500; }
+td.name small { display: flex; gap: 6px; align-items: center; color: var(--muted); font-weight: 400; font-size: 12px; margin-top: 3px; }
+.chev { display: inline-block; width: 14px; color: var(--faint); transition: transform .15s; }
+tr.open .chev { transform: rotate(90deg); }
+td.msg { min-width: 280px; max-width: 400px; color: var(--ink-2); font-size: 13px; line-height: 1.45; }
+td.msg .clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+td.msg b { display: block; color: var(--ink); font-size: 14px; font-weight: 500; margin-bottom: 2px; }
+.none { color: var(--faint); }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+.thumb { position: relative; width: 84px; height: 84px; border-radius: 10px; overflow: hidden; background: var(--soft); border: 1px solid var(--line); display: block; padding: 0; cursor: zoom-in; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb.sm { width: 56px; height: 56px; border-radius: 8px; }
+.vb { position: absolute; left: 5px; bottom: 5px; background: rgba(4,30,66,.82); color: #fff; font-size: 10px; font-weight: 600; border-radius: 980px; padding: 1px 7px; }
+.noimg { width: 84px; height: 84px; border-radius: 10px; background: var(--soft); color: var(--faint); font-size: 11px; display: grid; place-items: center; text-align: center; }
+tr.ads > td { background: #FCFCFD; padding: 0 12px 12px 40px; }
+.adlist { display: grid; gap: 0; }
+.ad { display: grid; grid-template-columns: 56px minmax(200px, 1.4fr) repeat(6, minmax(70px, .5fr)); gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.ad:last-child { border-bottom: 0; }
+.ad .t b { display: block; font-weight: 500; } .ad .t span { color: var(--muted); font-size: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ad .m { text-align: right; } .ad .m span { display: block; color: var(--muted); font-size: 11px; }
+.empty { padding: 40px; text-align: center; color: var(--muted); }
+
+/* gallery */
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+.card { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; background: #fff; }
+.card .pic { position: relative; aspect-ratio: 1; background: var(--soft); border: 0; padding: 0; cursor: zoom-in; display: block; width: 100%; }
+.card .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.card .rank { position: absolute; top: 8px; left: 8px; background: #fff; color: var(--ink); font-size: 12px; font-weight: 600; border-radius: 980px; padding: 2px 9px; box-shadow: 0 0 0 1px var(--line); }
+.card .body { padding: 12px 14px 14px; display: grid; gap: 6px; flex: 1; }
+.card .cp { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 12px; }
+.card h4 { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.3; }
+.card p { margin: 0; color: var(--ink-2); font-size: 13px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.card .ms { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); }
+.card .ms div { font-size: 13px; font-weight: 600; } .card .ms span { display: block; font-size: 11px; color: var(--muted); font-weight: 400; }
+
+details.defs { margin: 28px 0 48px; color: var(--muted); font-size: 13px; }
+details.defs summary { cursor: pointer; color: var(--ink-2); }
+details.defs ul { padding-left: 18px; }
+
+#lb { position: fixed; inset: 0; background: rgba(0,0,0,.82); display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 14px; padding: 20px; z-index: 50; }
+#lb img { max-width: min(92vw, 560px); max-height: 74vh; border-radius: 12px; }
+#lb .cap { color: #fff; max-width: 560px; text-align: center; font-size: 14px; }
+#lb a, #lb button { color: #fff; font-size: 14px; background: rgba(255,255,255,.14); border: 0; border-radius: 980px; padding: 8px 16px; text-decoration: none; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="gate" hidden>
+  <form class="signin" id="signin" autocomplete="on">
+    <span class="logo"><img src="../logo.png" alt="GEMS" width="28" height="28">GEMS Education</span>
+    <h1>Marketing Creatives</h1>
+    <p>Sign in with your marketing audit login.</p>
+    <div class="fields">
+      <input id="user" name="username" placeholder="Username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      <input id="pass" name="password" type="password" placeholder="Password" autocomplete="current-password" required>
+    </div>
+    <label class="keep"><input type="checkbox" id="keep" checked> Keep me signed in on this device</label>
+    <button class="btn-primary" id="go" type="submit">Sign in</button>
+    <p class="err" id="err" role="alert"></p>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <div class="top">
+    <div class="wrap">
+      <nav class="nav">
+        <span class="logo"><img src="../logo.png" alt="GEMS" width="28" height="28">Marketing Creatives</span>
+        <div class="tabs" role="tablist">
+          <button class="tab" role="tab" data-view="campaigns" aria-selected="true">Campaigns</button>
+          <button class="tab" role="tab" data-view="gallery" aria-selected="false">Ad gallery</button>
+        </div>
+        <div class="who"><a class="link" href="../">Marketing audit</a><span class="name">Signed in as <b id="whoName"></b></span><button class="link" id="signout">Sign out</button></div>
+      </nav>
+      <div class="tabs mtabs" role="tablist">
+        <button class="tab" role="tab" data-view="campaigns" aria-selected="true">Campaigns</button>
+        <button class="tab" role="tab" data-view="gallery" aria-selected="false">Ad gallery</button>
+      </div>
+      <div class="bar">
+        <div class="seg" role="group" aria-label="Channel"><button aria-pressed="true">Meta</button><button aria-pressed="false" disabled title="Google ads are coming next" style="cursor:default;color:var(--faint)">Google · soon</button></div>
+        <select id="campus" aria-label="Campus"></select>
+        <div class="seg" id="kind" role="group" aria-label="Creative type">
+          <button aria-pressed="true" data-k="">All</button><button aria-pressed="false" data-k="video">Video</button><button aria-pressed="false" data-k="image">Image</button>
+        </div>
+        <select id="sort" aria-label="Sort by">
+          <option value="impr">Most impressions</option><option value="spend">Most spend</option><option value="leads">Most Meta leads</option>
+          <option value="cpl">Lowest cost per lead</option><option value="ctr">Highest CTR</option><option value="crm">Most CRM leads</option>
+        </select>
+        <input type="search" id="q" placeholder="Search campaign, ad or text" aria-label="Search">
+        <div class="right"><button class="btn" id="csv">Download CSV</button></div>
+      </div>
+    </div>
+  </div>
+  <main class="wrap">
+    <section class="kpis num" id="kpis" aria-label="Totals"></section>
+    <p class="sub" id="sub"></p>
+    <section id="campaigns"></section>
+    <section id="gallery" hidden></section>
+    <details class="defs">
+      <summary>How these numbers are counted</summary>
+      <ul>
+        <li>Every Meta ad that was shown from the start date to today, read from the Meta Marketing API each night at 06:00 IST with the marketing audit. Hiring ads are left out.</li>
+        <li><b>Spend</b> is Meta's spend before GST, the same figure as Meta spend in the marketing audit. <b>CTR</b> = clicks ÷ impressions. <b>Meta leads</b> are Meta's lead-form results; <b>cost per lead</b> = spend ÷ Meta leads.</li>
+        <li><b>CRM leads, visits and enrolled</b> are the CRM leads tagged with the campaign (bulk imports and Physical form leads never count). They are per campaign, not per ad, and a campaign whose name differs from the CRM tag shows none.</li>
+        <li>The picture for a campaign is its highest-spend ad. Open a campaign to see every ad in it. Boosted posts have no lead form, so they show no leads.</li>
+        <li>Campaigns are put under a campus by their campaign, ad set or ad account name, the same way as Meta spend in the marketing audit.</li>
+      </ul>
+    </details>
+  </main>
+</div>
+<div id="lb" hidden role="dialog" aria-modal="true" aria-label="Creative"><img id="lbi" alt=""><div class="cap" id="lbc"></div><div><a id="lbl" target="_blank" rel="noopener" hidden>Watch the video on Facebook</a> <button id="lbx">Close</button></div></div>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  // ---------- sign in: the marketing audit's logins and session (same site, so signing in there signs in here too) ----------
+  const SESSION = "gems-audit-session";
+  const store = {
+    get() { try { return JSON.parse(localStorage.getItem(SESSION)); } catch (e) { return null; } },
+    set(v) { try { localStorage.setItem(SESSION, JSON.stringify(v)); } catch (e) {} },
+    clear() { try { localStorage.removeItem(SESSION); } catch (e) {} },
+  };
+  const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const toB64 = (u) => btoa(String.fromCharCode(...new Uint8Array(u)));
+  const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const uidOf = async (name) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("gems-audit:" + name.trim().toLowerCase()))).slice(0, 32);
+  const users = async () => (await fetch("../users.json?t=" + Date.now(), { cache: "no-store" })).json();
+  async function derive(entry, pass) {
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveBits"]);
+    return crypto.subtle.deriveBits({ name: "PBKDF2", salt: b64(entry.salt), iterations: entry.iter, hash: "SHA-256" }, base, 256);
+  }
+  async function unlock(entry, raw) {
+    const kek = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+    const kb = b64(entry.key);
+    const inner = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: kb.slice(0, 12) }, kek, kb.slice(12))));
+    const pk = await crypto.subtle.importKey("pkcs8", b64(inner.pk), { name: "RSA-OAEP", hash: "SHA-256" }, false, ["decrypt"]);
+    const res = await fetch("../c-" + entry.file.slice(2) + "?t=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) return { user: inner.name, campaigns: [], campuses: [], missing: true };
+    const b = new Uint8Array(await res.arrayBuffer());
+    const k = await crypto.subtle.importKey("raw", await crypto.subtle.decrypt({ name: "RSA-OAEP" }, pk, b.slice(0, 256)), "AES-GCM", false, ["decrypt"]);
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(256, 268) }, k, b.slice(268));
+    const data = JSON.parse(await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"))).text());
+    data.user = inner.name;
+    return data;
+  }
+  const showGate = () => { $("#gate").hidden = false; $("#app").hidden = true; $("#user").focus(); };
+  $("#signin").addEventListener("submit", async (e) => {
+    e.preventDefault(); $("#err").textContent = ""; $("#go").disabled = true; $("#go").textContent = "Signing in…";
+    try {
+      const u = await uidOf($("#user").value), entry = (await users())[u];
+      if (!entry) throw new Error("no user");
+      const raw = await derive(entry, $("#pass").value);
+      const data = await unlock(entry, raw);
+      if ($("#keep").checked) store.set({ u, k: toB64(raw) });
+      $("#pass").value = "";
+      boot(data);
+    } catch (err) {
+      $("#err").textContent = "That username and password didn't match. Check them and try again.";
+    } finally { $("#go").disabled = false; $("#go").textContent = "Sign in"; }
+  });
+  $("#signout").onclick = () => { store.clear(); location.reload(); };
+
+  // ---------- helpers ----------
+  const SHORT = { "GEMS Millennium School": "GMS", "GEMS Modern Academy": "GMA", "GEMS School of Excellence": "GSE", "Little GEMS": "Little GEMS" };
+  const short = (c) => { const [a, b] = String(c).split(" - "); return b ? (SHORT[a] || a) + " " + b : c; };
+  const colour = (c) => /^GEMS Millennium/.test(c) ? "var(--gms)" : /^GEMS School of Excellence/.test(c) ? "var(--gse)" : "var(--gma)";
+  const dot = (c) => `<span class="dot" style="background:${colour(c)}"></span>`;
+  const int = (n) => Math.round(n).toLocaleString("en-IN");
+  const inr = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
+  const lakh = (n) => (n >= 1e7 ? "₹" + (n / 1e7).toFixed(2) + " Cr" : n >= 1e5 ? "₹" + (n / 1e5).toFixed(1) + " L" : inr(n));
+  const ctr = (o) => (o.impr && o.clicks ? (100 * o.clicks / o.impr).toFixed(2) + "%" : "–");
+  const cpl = (o) => (o.leads ? inr(o.spend / o.leads) : "–");
+  const dash = (n, f = int) => (n ? f(n) : "–");
+  const fmtD = (s) => new Date(s + "T00:00:00Z").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  const SORT = {
+    impr: (o) => -o.impr, spend: (o) => -o.spend, leads: (o) => -o.leads,
+    cpl: (o) => (o.leads ? o.spend / o.leads : Infinity), ctr: (o) => -(o.impr ? o.clicks / o.impr : 0), crm: (o) => -((o.crm && o.crm[0]) || 0),
+  };
+  const by = (f) => (x, y) => { const a = f(x), b = f(y); return a === b ? 0 : a < b ? -1 : 1; };
+  const pic = (a, cls, i) => a && a.img
+    ? `<button class="thumb ${cls || ""}" data-pic="${i}" aria-label="Enlarge creative"><img src="data:image/jpeg;base64,${a.img}" alt="" loading="lazy">${a.kind === "video" ? '<span class="vb">▶ Video</span>' : ""}</button>`
+    : `<div class="noimg">No preview</div>`;
+
+  let D = null, PICS = [], OPEN = new Set(), VIEW = "campaigns", KIND = "";
+  function filtered() {
+    const c = $("#campus").value, q = $("#q").value.trim().toLowerCase();
+    const out = [];
+    for (const cp of D.campaigns) {
+      if (c !== "" && cp.campus !== +c) continue;
+      const hay = (cp.name + " " + cp.tag).toLowerCase();
+      let ads = cp.ads.filter((a) => (!KIND || a.kind === KIND) && (!q || hay.includes(q) || (a.ad + " " + a.adset + " " + a.title + " " + a.body).toLowerCase().includes(q)));
+      if (!ads.length) continue;
+      const t = { spend: 0, impr: 0, clicks: 0, leads: 0 };
+      for (const a of ads) for (const k in t) t[k] += a[k];
+      out.push(Object.assign({}, cp, t, { ads, campusName: D.campuses[cp.campus] }));
+    }
+    return out;
+  }
+
+  function render() {
+    const list = filtered(), sk = SORT[$("#sort").value];
+    const tot = { spend: 0, impr: 0, clicks: 0, leads: 0, ads: 0, crm: 0 };
+    for (const c of list) { for (const k of ["spend", "impr", "clicks", "leads"]) tot[k] += c[k]; tot.ads += c.ads.length; tot.crm += c.boosted ? 0 : c.crm[0]; }
+    $("#kpis").innerHTML = [
+      ["Campaigns", int(list.length)], ["Ads", int(tot.ads)], ["Spend", lakh(tot.spend)], ["Impressions", int(tot.impr)],
+      ["CTR", ctr(tot)], ["Meta leads", int(tot.leads)], ["Cost per lead", cpl(tot)], ["CRM leads", int(tot.crm)],
+    ].map(([k, v]) => `<div class="kpi"><span>${k}</span><b>${v}</b></div>`).join("");
+    $("#sub").textContent = `Meta ads, ${fmtD(D.since)} to ${fmtD(D.until)} · Updated ${D.taken || fmtD(D.until)}`;
+    PICS = [];
+    const addPic = (a, cp) => (PICS.push([a, cp]), PICS.length - 1);
+    if (VIEW === "campaigns") {
+      list.sort(by(sk));
+      const rows = list.map((c) => {
+        const top = c.ads[0], key = c.campus + "|" + c.name, open = OPEN.has(key);
+        const head = `<tr class="camp${open ? " open" : ""}" data-key="${esc(key)}" tabindex="0" aria-expanded="${open}">
+          <td class="name"><span class="chev">›</span>${esc(c.name)}<small>${dot(c.campusName)}${esc(short(c.campusName))} · ${c.ads.length} ad${c.ads.length === 1 ? "" : "s"}</small></td>
+          <td class="msg">${top.title || top.body ? `${top.title ? "<b>" + esc(top.title) + "</b>" : ""}<span class="clamp">${esc(top.body)}</span>` : '<span class="none">No ad text (boosted post)</span>'}</td>
+          <td>${pic(top, "", addPic(top, c))}</td>
+          <td class="n grp">${dash(c.spend, inr)}</td><td class="n">${int(c.impr)}</td><td class="n">${int(c.clicks)}</td><td class="n">${ctr(c)}</td>
+          <td class="n">${dash(c.leads)}</td><td class="n">${cpl(c)}</td>
+          <td class="n grp">${c.boosted ? "–" : dash(c.crm[0])}</td><td class="n">${c.boosted ? "–" : dash(c.crm[1])}</td><td class="n">${c.boosted ? "–" : dash(c.crm[2])}</td></tr>`;
+        if (!open) return head;
+        const ads = c.ads.map((a) => `<div class="ad">${pic(a, "sm", addPic(a, c))}
+          <div class="t"><b>${esc(a.ad || "Ad")}</b><span>${esc(a.title ? a.title + " · " + a.body : a.body) || "No ad text"}</span></div>
+          <div class="m num">${dash(a.spend, inr)}<span>Spend</span></div><div class="m num">${int(a.impr)}<span>Impressions</span></div>
+          <div class="m num">${int(a.clicks)}<span>Clicks</span></div><div class="m num">${ctr(a)}<span>CTR</span></div>
+          <div class="m num">${dash(a.leads)}<span>Meta leads</span></div><div class="m num">${cpl(a)}<span>Cost per lead</span></div></div>`).join("");
+        return head + `<tr class="ads"><td colspan="12"><div class="adlist">${ads}</div></td></tr>`;
+      }).join("");
+      const s = $("#sort").value, hd = (k, label) => `<button data-sort="${k}"${s === k ? ' aria-sort="descending"' : ""}>${label}</button>`;
+      $("#campaigns").innerHTML = `<div class="scroll"><table class="num"><thead><tr>
+        <th>Campaign</th><th>Headline and text (top ad)</th><th>Creative</th>
+        <th class="n grp">${hd("spend", "Spend")}</th><th class="n">${hd("impr", "Impressions")}</th><th class="n">Clicks</th><th class="n">${hd("ctr", "CTR")}</th>
+        <th class="n">${hd("leads", "Meta leads")}</th><th class="n">${hd("cpl", "Cost / lead")}</th>
+        <th class="n grp">${hd("crm", "CRM leads")}</th><th class="n">Visits</th><th class="n">Enrolled</th></tr></thead>
+        <tbody>${rows || '<tr><td colspan="12" class="empty">No campaigns match.</td></tr>'}</tbody></table></div>`;
+    } else {
+      const ads = list.flatMap((c) => c.ads.map((a) => Object.assign({}, a, { c })));
+      ads.sort((a, b) => by(sk)(a, b) || b.impr - a.impr);
+      $("#gallery").innerHTML = ads.length ? `<div class="gallery">${ads.map((a, i) => `<article class="card">
+          ${a.img ? `<button class="pic" data-pic="${addPic(a, a.c)}" aria-label="Enlarge creative"><img src="data:image/jpeg;base64,${a.img}" alt="" loading="lazy"><span class="rank">#${i + 1}</span>${a.kind === "video" ? '<span class="vb">▶ Video</span>' : ""}</button>` : `<div class="pic" style="display:grid;place-items:center;color:var(--faint);font-size:12px;cursor:default">No preview<span class="rank">#${i + 1}</span></div>`}
+          <div class="body"><div class="cp">${dot(a.c.campusName)}${esc(short(a.c.campusName))} · ${esc(a.c.name)}</div>
+          <h4>${esc(a.title || a.ad || "Ad")}</h4><p>${esc(a.body) || '<span class="none">No ad text</span>'}</p>
+          <div class="ms num"><div>${a.impr >= 1e5 ? (a.impr / 1e5).toFixed(1) + " L" : int(a.impr)}<span>Impr.</span></div><div>${ctr(a)}<span>CTR</span></div><div>${dash(a.leads)}<span>Leads</span></div><div>${cpl(a)}<span>Cost / lead</span></div></div></div></article>`).join("")}</div>`
+        : '<div class="empty">No ads match.</div>';
+    }
+  }
+
+  function setView(v) {
+    VIEW = v;
+    document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.view === v)));
+    $("#campaigns").hidden = v !== "campaigns"; $("#gallery").hidden = v !== "gallery";
+    try { localStorage.setItem("gems-creatives-view", v); } catch (e) {}
+    render();
+  }
+
+  function boot(data) {
+    D = data;
+    $("#gate").hidden = true; $("#app").hidden = false;
+    $("#whoName").textContent = data.user || "";
+    if (data.missing || !data.campaigns.length) {
+      $("#kpis").hidden = true; $("#sub").textContent = "";
+      $("#campaigns").innerHTML = '<div class="empty">The creatives for this login are not ready yet. They are added in the next nightly refresh (06:00 IST).</div>';
+      document.querySelector(".bar").hidden = true; return;
+    }
+    const used = [...new Set(data.campaigns.map((c) => c.campus))].sort((a, b) => short(data.campuses[a]).localeCompare(short(data.campuses[b])));
+    $("#campus").innerHTML = (used.length > 1 ? '<option value="">All campuses</option>' : "") + used.map((i) => `<option value="${i}">${esc(short(data.campuses[i]))}</option>`).join("");
+    let v = "campaigns"; try { v = localStorage.getItem("gems-creatives-view") || v; } catch (e) {}
+    setView(v === "gallery" ? "gallery" : "campaigns");
+  }
+
+  $("#campus").onchange = render; $("#sort").onchange = render; $("#q").oninput = render;
+  document.querySelectorAll("[data-view]").forEach((b) => (b.onclick = () => setView(b.dataset.view)));
+  $("#kind").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; KIND = b.dataset.k; $("#kind").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); render(); };
+  document.addEventListener("click", (e) => {
+    const s = e.target.closest("[data-sort]"); if (s) { $("#sort").value = s.dataset.sort; render(); return; }
+    const p = e.target.closest("[data-pic]");
+    if (p) {
+      e.stopPropagation(); const [a, c] = PICS[+p.dataset.pic];
+      $("#lbi").src = "data:image/jpeg;base64," + a.img; $("#lbc").textContent = `${short(c.campusName || D.campuses[c.campus])} · ${c.name}${a.ad ? " · " + a.ad : ""}`;
+      const l = $("#lbl"); if (a.video) { l.href = a.video; l.hidden = false; } else l.hidden = true;
+      $("#lb").hidden = false; $("#lbx").focus(); return;
+    }
+    const r = e.target.closest("tr.camp");
+    if (r) { const k = r.dataset.key; OPEN.has(k) ? OPEN.delete(k) : OPEN.add(k); render(); }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") $("#lb").hidden = true;
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("tr.camp")) { e.preventDefault(); e.target.click(); }
+  });
+  $("#lbx").onclick = () => ($("#lb").hidden = true);
+  $("#lb").onclick = (e) => { if (e.target.id === "lb") $("#lb").hidden = true; };
+
+  $("#csv").onclick = () => {
+    const rows = [["Campus", "Campaign", "Ad", "Ad set", "Type", "Headline", "Text", "Spend (INR, before GST)", "Impressions", "Reach", "Clicks", "CTR %", "Meta leads", "Cost per lead (INR)", "Campaign CRM leads", "Campaign visits", "Campaign enrolled", "Video link"]];
+    for (const c of filtered()) for (const a of c.ads)
+      rows.push([c.campusName, c.name, a.ad, a.adset, a.kind, a.title, a.body, a.spend.toFixed(2), a.impr, a.reach, a.clicks,
+        a.impr ? (100 * a.clicks / a.impr).toFixed(2) : "", a.leads, a.leads ? Math.round(a.spend / a.leads) : "",
+        c.boosted ? "" : c.crm[0], c.boosted ? "" : c.crm[1], c.boosted ? "" : c.crm[2], a.video || ""]);
+    const csv = "﻿" + rows.map((r) => r.map((v) => { const s = String(v ?? ""); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(",")).join("\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = "GEMS Marketing creatives - Meta " + D.until + ".csv"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  };
+
+  // test hook for local previews only: ?preview loads preview.json (never published)
+  if (new URLSearchParams(location.search).has("preview") && location.hostname === "localhost") {
+    fetch("preview.json").then((r) => r.json()).then(boot); return;
+  }
+  (async () => {
+    const s = store.get();
+    if (s && s.u && s.k) {
+      try { const entry = (await users())[s.u]; if (entry) { boot(await unlock(entry, b64(s.k))); return; } } catch (e) {}
+      store.clear();
+    }
+    showGate();
+  })();
+})();
+</script>
+</body>
+</html>
