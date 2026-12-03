@@ -273,24 +273,35 @@ details.defs b { color: var(--ink-2); font-weight: 600; }
 .wowhead { display: flex; align-items: end; gap: 24px; flex-wrap: wrap; }
 .wowhead h1 { font-size: 34px; font-weight: 600; letter-spacing: -0.03em; margin: 0; line-height: 1.1; }
 .wowhead p { margin: 6px 0 0; color: var(--muted); }
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
-.wcard { background: var(--soft); border-radius: var(--radius); padding: 18px 20px; display: grid; gap: 6px; }
-.wcard .k { font-size: 13px; color: var(--muted); }
-.wcard .v { font-size: 34px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
-.wcard .row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
-.delta { display: inline-flex; align-items: center; gap: 2px; font-weight: 600; font-size: 12px; padding: 2px 8px; border-radius: 980px; background: var(--soft); color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.wcard .delta { background: #fff; }
-.delta.up { color: var(--good); background: var(--good-bg); }
-.delta.down { color: var(--bad); background: var(--bad-bg); }
-.wow td.first { min-width: 190px; }
-.wow tr.stage td { background: #fff; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; font-weight: 600; color: var(--ink-2); padding-top: 16px; text-align: left; }
+.cards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 1180px) { .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .cards { grid-template-columns: 1fr 1fr; } }
+.wcard { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px 12px; display: grid; gap: 4px; min-width: 0; }
+.wcard .k { font-size: 12.5px; color: var(--muted); }
+.wcard .v { font-size: 26px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wcard .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); }
+.wcard .spark { width: 100%; height: 30px; display: block; margin-top: 2px; }
+.delta { display: inline-flex; align-items: center; gap: 2px; font-weight: 600; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.delta.up { color: var(--good); }
+.delta.down { color: var(--bad); }
+table.wow { font-size: 13px; }
+.wow th, .wow td { padding: 7px 14px; border-bottom: 1px solid #F0F0F2; }
+.wow thead th { background: #fff; color: var(--muted); font-size: 11.5px; font-weight: 500; position: sticky; top: 0; z-index: 2; box-shadow: inset 0 -1px 0 var(--line); line-height: 1.3; }
+.wow thead th.first { z-index: 4; background: #fff; box-shadow: 1px 0 0 var(--line), inset 0 -1px 0 var(--line); }
+.wow thead th.now { color: var(--ink); font-weight: 600; }
+.wow thead th .p { display: block; font-size: 10.5px; color: var(--faint); font-weight: 400; }
+.wow td.first, .wow th.first { min-width: 170px; }
+.wow td.tr, .wow th.tr { text-align: left; padding-left: 4px; padding-right: 18px; }
+.wow td.now { background: #F7FBFE; font-weight: 600; }
+.wow th.now { background: #F7FBFE; }
+.wow td .v { display: block; }
+.wow td .delta { font-size: 11px; font-weight: 500; }
+.wow tr.stage td { background: #fff; font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; color: var(--faint); padding: 18px 14px 6px; text-align: left; border-bottom: 0; }
 .wow tr.stage td.first { background: #fff; }
-.wow td .delta { margin-top: 3px; padding: 1px 6px; font-size: 11px; }
-.wow th.tot, .wow td.tot { border-right: 1px solid var(--line); background: var(--soft); }
-.wow th.first, .wow td.first { min-width: 190px; }
+.wow tr.hl td { font-weight: 600; }
+.wow tr.hl td.first { color: var(--navy); }
+.wow th.tot, .wow td.tot { border-left: 1px solid var(--line); background: var(--soft); }
 #wow .scroll { max-height: calc(100vh - 130px); overflow: auto; }
-.wow thead th { position: sticky; top: 0; z-index: 2; box-shadow: inset 0 -1px 0 var(--line); }
-.wow thead th.first { z-index: 4; box-shadow: 1px 0 0 var(--line), inset 0 -1px 0 var(--line); }
 table.sum td.first small { display: block; color: var(--muted); font-weight: 400; font-size: 11px; }
 .note { font-size: 12px; color: var(--muted); }
 /* users tab (admin) */
@@ -417,6 +428,7 @@ label.ck input { width: 16px; height: 16px; accent-color: var(--navy); margin: 0
         <span class="logo"><img class="m" src="logo.png" alt="GEMS" width="28" height="28">Marketing Audit</span>
         <div class="tabs" role="tablist">
           <button class="tab" role="tab" data-tab="funnel" aria-selected="true">Funnel</button>
+          <button class="tab" role="tab" data-tab="combined" aria-selected="false">Combined view</button>
           <button class="tab" role="tab" data-tab="wow" aria-selected="false">Week on week</button>
           <button class="tab" role="tab" data-tab="summary" aria-selected="false">Overall summary</button>
           <button class="tab" role="tab" data-tab="users" aria-selected="false" hidden>Users</button>
@@ -425,6 +437,7 @@ label.ck input { width: 16px; height: 16px; accent-color: var(--navy); margin: 0
       </nav>
       <div class="tabs mobile-tabs" role="tablist">
         <button class="tab" role="tab" data-tab="funnel" aria-selected="true">Funnel</button>
+          <button class="tab" role="tab" data-tab="combined" aria-selected="false">Combined view</button>
         <button class="tab" role="tab" data-tab="wow" aria-selected="false">Week on week</button>
           <button class="tab" role="tab" data-tab="summary" aria-selected="false">Overall summary</button>
           <button class="tab" role="tab" data-tab="users" aria-selected="false" hidden>Users</button>
@@ -448,13 +461,21 @@ label.ck input { width: 16px; height: 16px; accent-color: var(--navy); margin: 0
     </details>
   </main>
 
+  <main class="wrap" id="combined" hidden>
+    <section class="wowhead">
+      <div><h1>Combined view</h1><p id="comSub"></p></div>
+    </section>
+    <section class="panel"><div class="scroll"><table id="comTable"></table></div></section>
+    <p class="hint" style="margin-top:-8px">All the campuses picked above added together, one row per channel. Open a channel to see its campaigns and ads; Others opens into sources.</p>
+  </main>
+
   <main class="wrap" id="wow" hidden>
     <section class="wowhead">
       <div><h1 id="wowTitle">Week on week</h1><p id="wowSub"></p></div>
     </section>
     <section class="cards" id="wowCards"></section>
     <section class="panel"><div class="scroll"><table class="wow" id="wowTable"></table></div></section>
-    <p class="note">Weeks run Monday to Sunday; the first and last week are shown part-filled when the date range cuts them. Each change is against the week before. Leads created in the last few days have had less time to be called, visit or enroll, so their rates usually rise over the following week. Applications, enrollments and spend count what was paid in each week; billing counts the students whose blocking fee was paid in each week.</p>
+    <p class="note">Newest week on the left. Weeks run Monday to Sunday; the first and last week are part weeks when the date range cuts them. The trend line runs oldest to newest, ending on the latest week (dot). The change (▲ ▼) under the latest week is against the week before (hover any other week to see its change); green is better, red is worse, spend is neutral. ROI = total billing ÷ spend. Leads created in the last few days have had less time to be called, visit or enroll, so their rates usually rise over the following week. Applications, enrollments and spend count what was paid in each week; billing counts the students whose blocking fee was paid in each week.</p>
   </main>
 
   <main class="wrap" id="users" hidden></main>
@@ -1000,7 +1021,7 @@ label.ck input { width: 16px; height: 16px; accent-color: var(--navy); margin: 0
     const sees = (r) => {
       const camps = Array.isArray(r.e.campuses) ? r.e.campuses.map((c) => h("span", { class: "uchip " + BRAND(c) }, short(c))) : [h("span", { class: "uchip all" }, "All campuses")];
       const ag = Array.isArray(r.e.campuses) ? [...new Set(r.e.campuses.map(agencyOf))].filter((a) => a !== "No agency") : [];
-      return [h("div", { class: "uchips" }, camps), h("div", { class: "tabsline" }, (ag.length ? ag.join(", ") + " schools · " : "") + "Funnel · Week on week · Overall summary")];
+      return [h("div", { class: "uchips" }, camps), h("div", { class: "tabsline" }, (ag.length ? ag.join(", ") + " schools · " : "") + "Funnel · Combined view · Week on week · Overall summary")];
     };
     const cards = rows.map((r) => {
       const me = r.u === SESS.u;
@@ -1062,11 +1083,11 @@ label.ck input { width: 16px; height: 16px; accent-color: var(--navy); margin: 0
   function draw() {
     closePop();
     $$(".tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === S.tab)));
-    $("#funnel").hidden = S.tab !== "funnel"; $("#wow").hidden = S.tab !== "wow"; $("#summary").hidden = S.tab !== "summary";
+    $("#funnel").hidden = S.tab !== "funnel"; $("#combined").hidden = S.tab !== "combined"; $("#wow").hidden = S.tab !== "wow"; $("#summary").hidden = S.tab !== "summary";
     $("#users").hidden = S.tab !== "users"; $("#bar").hidden = S.tab === "users";
     if (S.tab === "users") return renderUsers();
     drawBar();
-    S.tab === "funnel" ? drawFunnel() : S.tab === "wow" ? drawWow() : drawSummary();
+    S.tab === "funnel" ? drawFunnel() : S.tab === "combined" ? drawCombined() : S.tab === "wow" ? drawWow() : drawSummary();
   }
 
   // ---------- filter bar ----------
@@ -1219,7 +1240,7 @@ label.ck input { width: 16px; height: 16px; accent-color: var(--navy); margin: 0
   const expander = (key, label, has) => {
     if (!has) return h("button", { class: "exp none", type: "button", tabindex: "-1", "aria-hidden": "true", html: ICON.right });
     return h("button", { class: "exp", type: "button", "aria-expanded": String(S.open.has(key)), "aria-label": (S.open.has(key) ? "Collapse " : "Expand ") + label, html: ICON.right,
-      onclick: () => { S.open.has(key) ? S.open.delete(key) : S.open.add(key); drawFunnel(); } });
+      onclick: () => { S.open.has(key) ? S.open.delete(key) : S.open.add(key); S.tab === "combined" ? drawCombined() : drawFunnel(); } });
   };
 
   // ---------- funnel view ----------
@@ -1274,6 +1295,31 @@ label.ck input { width: 16px; height: 16px; accent-color: var(--navy); margin: 0
       wrap.append(sec);
     }
     if (!campuses.length) wrap.append(h("p", { class: "empty" }, "Pick at least one campus."));
+  }
+
+  // ---------- combined view: every picked campus added together, one table by channel ----------
+  function drawCombined() {
+    const campuses = sel(), set = new Set(campuses), OTHERS = D.channels.indexOf("Others"), L = D.labels;
+    $("#comSub").textContent = (S.picked.size === 0 ? (S.order.length > 1 ? "All campuses" : short(D.campuses[S.order[0]])) : campuses.map((ci) => short(D.campuses[ci])).join(", ")) + " · " + span(S.from, S.to);
+    const grid = collect(S.from, S.to, (ci, ch) => (set.has(ci) ? ch : null));
+    const tbody = h("tbody"), rank = (m) => [...m.entries()].sort((x, y) => y[1].leads - x[1].leads || y[1].enrols - x[1].enrols || y[1].spend - x[1].spend);
+    D.channels.forEach((chName, ch) => {
+      const t = grid.get(ch) || blank(), key = "all|" + ch, has = t.leads + t.apps + t.enrols + t.revenue + t.billing + t.spend > 0;
+      tbody.append(funnelRow(chName, t, "lvl0", expander(key, chName, has)));
+      if (!has || !S.open.has(key)) return;
+      const d1 = (src, camp) => (ch === OTHERS ? src : camp), d2 = (camp, ad) => (ch === OTHERS ? camp : ad);
+      const lv1 = collect(S.from, S.to, (c2, h2, src, camp) => (set.has(c2) && h2 === ch && d1(src, camp) >= 0 ? d1(src, camp) : null));
+      for (const [v1, t1] of rank(lv1)) {
+        const k1 = key + "|" + v1, has2 = t1.leads + t1.apps + t1.revenue + t1.billing > 0;
+        tbody.append(funnelRow(L[v1], t1, "lvl1", expander(k1, L[v1], has2)));
+        if (!has2 || !S.open.has(k1)) continue;
+        const lv2 = collect(S.from, S.to, (c2, h2, src, camp, ad, sp) => (!sp && set.has(c2) && h2 === ch && d1(src, camp) === v1 ? d2(camp, ad) : null));
+        for (const [v2, t2] of rank(lv2)) tbody.append(funnelRow(L[v2], t2, "lvl2"));
+      }
+    });
+    tbody.append(funnelRow(campuses.length > 1 ? "All campuses, all channels" : "All channels", total([...grid.values()]), "total"));
+    const t = $("#comTable"); t.textContent = ""; t.append(funnelHead("Channel"), tbody);
+    if (!campuses.length) { t.textContent = ""; $("#comSub").textContent = "Pick at least one campus."; }
   }
 
   // Lead-level CSV for one campus and the current date range (phone and email included)
@@ -1471,7 +1517,7 @@ label.ck input { width: 16px; height: 16px; accent-color: var(--navy); margin: 0
 
   // ---------- week on week ----------
   const WOW = [
-    ["Media", "Spend", (t) => t.spend, "inr", -1],
+    ["Media", "Spend", (t) => t.spend, "inr", 0],
     ["Media", "Impressions", (t) => t.impr, "int", 1],
     ["Media", "Clicks", (t) => t.clicks || null, "int", 1],
     ["Leads & calling", "Leads", (t) => t.leads, "int", 1],
@@ -1490,27 +1536,33 @@ label.ck input { width: 16px; height: 16px; accent-color: var(--navy); margin: 0
     ["Money", "Blended CAC", (t) => (t.spend && t.enrols ? t.spend / t.enrols : null), "inr", -1],
     ["Money", "CAC % of billing", (t) => (t.spend && t.billing ? (100 * t.spend) / t.billing : null), "pct", -1],
     ["Money", "L2P", (t) => (t.leads ? (100 * t.enrols) / t.leads : null), "pct", 1],
+    ["Money", "ROI", (t) => (t.spend && t.billing ? (100 * t.billing) / t.spend : null), "roi", 1],
   ];
-  const show = (v, f) => (v == null ? "–" : f === "lakh" ? lakh(v) : f === "inr" ? inr(v) : f === "pct" ? v.toFixed(1) + "%" : f === "dec" ? v.toFixed(2) : int(v));
+  const WOW_HL = new Set(["Spend", "Leads", "Visits done", "Enrollments", "Total billing", "ROI"]);   // the headline rows, in bold
+  const show = (v, f) => (v == null ? "–" : f === "lakh" ? lakh(v) : f === "inr" ? inr(v) : f === "pct" ? v.toFixed(1) + "%" : f === "roi" ? Math.round(v).toLocaleString("en-IN") + "%" : f === "dec" ? v.toFixed(2) : int(v));
   function change(a, b, f, better) {
     if (a == null || b == null) return null;
     let txt, d;
-    if (f === "pct") { d = b - a; txt = (d > 0 ? "+" : d < 0 ? "−" : "") + Math.abs(d).toFixed(1) + " pts"; }
-    else if (!a) { if (!b) return { txt: "no change", cls: "" }; return { txt: "new", cls: better > 0 ? "up" : "down" }; }
-    else { d = (b - a) / a; txt = (d > 0 ? "+" : d < 0 ? "−" : "") + Math.abs(100 * d).toFixed(0) + "%"; }
+    if (f === "pct") { d = b - a; txt = (d > 0 ? "▲ " : d < 0 ? "▼ " : "") + Math.abs(d).toFixed(1) + " pts"; }
+    else if (!a) { if (!b) return { txt: "–", cls: "" }; return { txt: "new", cls: !better ? "" : better > 0 ? "up" : "down" }; }
+    else { d = (b - a) / a; txt = (d > 0 ? "▲ " : d < 0 ? "▼ " : "") + Math.abs(100 * d).toFixed(0) + "%"; }
     const flat = f === "pct" ? Math.abs(d) < 0.5 : Math.abs(d) < 0.005;
-    return { txt: flat ? "no change" : txt, cls: flat ? "" : d * better > 0 ? "up" : "down" };
+    return { txt: flat ? "–" : txt, cls: flat || !better ? "" : d * better > 0 ? "up" : "down" };
   }
-  function spark(vals) {
-    const w = 112, ht = 28, bw = 10, gap = (w - bw * vals.length) / (vals.length - 1), max = Math.max(...vals.map((v) => v || 0)) || 1;
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("width", w); svg.setAttribute("height", ht); svg.setAttribute("class", "spark"); svg.setAttribute("aria-hidden", "true");
-    vals.forEach((v, i) => {
-      const r = document.createElementNS("http://www.w3.org/2000/svg", "rect"), bh = Math.max(2, ((v || 0) / max) * (ht - 2));
-      r.setAttribute("x", (i * (bw + gap)).toFixed(1)); r.setAttribute("y", (ht - bh).toFixed(1)); r.setAttribute("width", bw); r.setAttribute("height", bh.toFixed(1)); r.setAttribute("rx", 2);
-      r.setAttribute("fill", i === vals.length - 1 ? "#00A3E0" : v == null ? "#F0F0F2" : "#D2D2D7");
-      svg.append(r);
-    });
+  // A small trend line, oldest week on the left, a dot on the latest week. Blank weeks are skipped.
+  function spark(vals, w, ht, color) {
+    w = w || 96; ht = ht || 26; color = color || "#00A3E0";
+    const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 " + w + " " + ht); svg.setAttribute("width", w); svg.setAttribute("height", ht); svg.setAttribute("class", "spark"); svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("preserveAspectRatio", "none");
+    const nums = vals.filter((v) => v != null); if (nums.length < 2) return svg;
+    const lo = Math.min(...nums), hi = Math.max(...nums), pad = 3, n = vals.length;
+    const X = (i) => pad + (i * (w - 2 * pad)) / (n - 1), Y = (v) => (hi === lo ? ht / 2 : ht - pad - ((v - lo) / (hi - lo)) * (ht - 2 * pad));
+    const pts = vals.map((v, i) => (v == null ? null : [X(i), Y(v)])).filter(Boolean);
+    const mk = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); svg.append(e); return e; };
+    mk("path", { d: "M" + pts.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join("L") + "L" + pts[pts.length - 1][0].toFixed(1) + "," + ht + "L" + pts[0][0].toFixed(1) + "," + ht + "Z", fill: color, "fill-opacity": "0.08", stroke: "none" });
+    mk("polyline", { points: pts.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" "), fill: "none", stroke: color, "stroke-width": "1.6", "stroke-linejoin": "round", "stroke-linecap": "round", "vector-effect": "non-scaling-stroke" });
+    const last = pts[pts.length - 1]; mk("circle", { cx: last[0].toFixed(1), cy: last[1].toFixed(1), r: "2.6", fill: color });
     return svg;
   }
   // Monday-to-Sunday weeks covering from..to; the first and last are cut to the range
@@ -1529,26 +1581,33 @@ label.ck input { width: 16px; height: 16px; accent-color: var(--navy); margin: 0
     $("#wowSub").textContent = scope + " · " + span(S.from, S.to) + " · " + wks.length + (wks.length === 1 ? " week" : " weeks");
 
     const cards = $("#wowCards"); cards.textContent = "";
-    const n = vals.length, li = wks.map((w) => !w[2]).lastIndexOf(true) > 0 ? wks.map((w) => !w[2]).lastIndexOf(true) : n - 1;   // cards compare the latest full week
-    for (const name of ["Leads", "Visits done", "Enrollments", "Total billing", "Blended CAC", "Spend"]) {
+    const n = vals.length, full = wks.map((w) => !w[2]).lastIndexOf(true), li = full > 0 ? full : n - 1;   // cards compare the latest full week
+    for (const name of ["Spend", "Leads", "Visits done", "Enrollments", "Total billing", "ROI"]) {
       const [, label, f, kind, better] = WOW.find((x) => x[1] === name);
       const b = f(vals[li]), a = li > 0 ? f(vals[li - 1]) : null, c = change(a, b, kind, better);
-      cards.append(h("div", { class: "wcard" }, h("div", { class: "k" }, label + " · " + span(wks[li][0], wks[li][1])), h("div", { class: "v" }, show(b, kind)),
-        h("div", { class: "row" }, c ? h("span", { class: "delta " + c.cls }, c.txt) : null, li > 0 ? "vs " + show(a, kind) + " the week before" : "first week in range")));
+      const sp = spark(vals.slice(0, li + 1).map(f), 160, 30, "#041E42");
+      cards.append(h("div", { class: "wcard" }, h("div", { class: "k" }, label), h("div", { class: "v" }, show(b, kind)), sp,
+        h("div", { class: "row" }, h("span", null, "w/c " + fmt(wks[li][0])), c ? h("span", { class: "delta " + c.cls, title: "vs " + show(a, kind) + " the week before" }, c.txt) : null)));
     }
 
+    // Newest week on the left; the trend line next to each metric runs oldest → newest
+    const order = vals.map((_, i) => i).reverse();
     const t = $("#wowTable"); t.textContent = "";
-    t.append(h("thead", null, h("tr", null, h("th", { class: "first" }, "Metric"),
-      h("th", { class: "tot" }, "Whole range", h("br"), h("span", { class: "p" }, span(S.from, S.to))),
-      wks.map(([a, b, part]) => h("th", null, span(a, b), h("br"), h("span", { class: "p" }, part ? "part week" : "full week"))))));
+    t.append(h("thead", null, h("tr", null, h("th", { class: "first" }, "Metric"), h("th", { class: "tr" }, "Trend"),
+      order.map((i) => { const [a, b, part] = wks[i]; return h("th", { class: i === n - 1 ? "now" : null }, i === n - 1 ? "Latest" : "Week of", h("span", { class: "p" }, fmt(a) + (a === b ? "" : " – " + fmt(b)) + (part ? " · part" : ""))); }),
+      h("th", { class: "tot" }, "Whole range", h("span", { class: "p" }, span(S.from, S.to))))));
     const body = h("tbody"); let stage = null;
     for (const [g, label, f, kind, better] of WOW) {
-      if (g !== stage) { stage = g; body.append(h("tr", { class: "stage" }, h("td", { class: "first", colspan: String(n + 2) }, g))); }
-      body.append(h("tr", null, h("td", { class: "first" }, label), h("td", { class: "tot", style: "font-weight:600" }, show(f(range), kind)),
-        vals.map((v, i) => {
-          const c = i ? change(f(vals[i - 1]), f(v), kind, better) : null;
-          return h("td", null, h("div", null, show(f(v), kind)), c ? h("div", null, h("span", { class: "delta " + c.cls }, c.txt)) : null);
-        })));
+      if (g !== stage) { stage = g; body.append(h("tr", { class: "stage" }, h("td", { class: "first" }, g), h("td", { colspan: String(n + 2) }))); }
+      const series = vals.map(f);
+      body.append(h("tr", { class: WOW_HL.has(label) ? "hl" : null }, h("td", { class: "first" }, label), h("td", { class: "tr" }, spark(series)),
+        order.map((i) => {
+          const c = i ? change(series[i - 1], series[i], kind, better) : null;
+          // the change is spelled out under the latest week only; older weeks show it on hover, the trend line carries the rest
+          const tip = c && c.txt !== "–" ? c.txt.replace("▲ ", "up ").replace("▼ ", "down ") + " vs the week before" : null;
+          return h("td", { class: i === n - 1 ? "now" : null, title: tip }, h("span", { class: "v" }, show(series[i], kind)), i === n - 1 && c && c.txt !== "–" ? h("span", { class: "delta " + c.cls }, c.txt) : null);
+        }),
+        h("td", { class: "tot" }, show(f(range), kind))));
     }
     t.append(body);
   }
