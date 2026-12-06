@@ -10,6 +10,7 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env: {HAS_GADS: "${{ secrets.GOOGLE_ADS_REFRESH_TOKEN != '' && 'yes' || 'no' }}"}
     steps:
       - uses: actions/checkout@v4
       - name: Call audit data (private repo)
@@ -18,6 +19,18 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: pip install openpyxl==3.1.5 cryptography==43.0.3 pillow==11.0.0
+      - name: Google Ads spend (read-only API pull, replaces Claude's 05:39 task; if it fails the build uses the last google_ads.enc on main, then the agency sheets)
+        if: ${{ env.HAS_GADS == 'yes' }}
+        continue-on-error: true
+        env:
+          GOOGLE_ADS_CLIENT_ID: "${{ secrets.GOOGLE_ADS_CLIENT_ID }}"
+          GOOGLE_ADS_CLIENT_SECRET: "${{ secrets.GOOGLE_ADS_CLIENT_SECRET }}"
+          GOOGLE_ADS_REFRESH_TOKEN: "${{ secrets.GOOGLE_ADS_REFRESH_TOKEN }}"
+          GOOGLE_ADS_DEVELOPER_TOKEN: "${{ secrets.GOOGLE_ADS_DEVELOPER_TOKEN }}"
+          GOOGLE_ADS_LOGIN_CUSTOMER_ID: "${{ secrets.GOOGLE_ADS_LOGIN_CUSTOMER_ID }}"
+          CRM_TOKEN: "${{ secrets.CRM_TOKEN }}"
+          META_TOKEN: "${{ secrets.META_TOKEN }}"
+        run: python google_ads.py pull && cp google_ads.enc /tmp/google_ads.enc
       - run: python build_audit.py
         env: {CRM_TOKEN: "${{ secrets.CRM_TOKEN }}", MARKETING_SHEETS: "${{ secrets.MARKETING_SHEETS }}", META_TOKEN: "${{ secrets.META_TOKEN }}", CALL_AUDIT_DIR: ca}
       - name: Reports Hub logins (every hub login gets the marketing audit for its own campuses, opened signed in from the hub; hub_sync.py)
@@ -41,6 +54,8 @@ jobs:
           # c-*.enc: the Meta creatives page's files (new ones, or the last published ones if this run's Meta pull failed)
           mkdir /tmp/out && cp docs/d-*.enc docs/users.json /tmp/out/ && { cp docs/c-*.enc /tmp/out/ 2>/dev/null || true; } && git fetch -q origin main && git reset -q --hard origin/main
           rm -f docs/d-*.enc docs/c-*.enc && cp /tmp/out/* docs/
+          # keep this run's Google Ads pull on main as the fallback for the next run
+          if [ -f /tmp/google_ads.enc ]; then cp /tmp/google_ads.enc google_ads.enc && git add google_ads.enc; fi
           git add docs
           git diff --cached --quiet && exit 0
           # keep one rolling bot commit on top, so nightly encrypted copies don't pile up in the history
