@@ -2,7 +2,7 @@
 # live CRM, Meta spend from the Meta Marketing API, the agencies' spend sheets, the CRM's admissions and fee payments and the call audit, encrypt it per login and publish docs/.
 name: Nightly refresh
 on:
-  schedule: [{cron: "30 0 * * *"}]   # 00:30 UTC = 06:00 IST
+  # 06:00 IST: started by the CRM Server Script "GEMS start marketing audit refresh (6 am)" (GitHub's own cron ran hours late)
   workflow_dispatch:
 concurrency: {group: marketing-audit, cancel-in-progress: false}
 permissions: {contents: write}
