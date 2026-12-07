@@ -161,11 +161,21 @@ ECHO_GOOGLE = {"GEMS Modern Academy - Coimbatore": "coimbatore-search-2027",
                "GEMS Millennium School - Kalyan": "kalyan-search-2027",
                "GEMS Millennium School - Vikhroli": "vikhroli-search-2027"}
 ECHO_BRANDING = "Google - Branding (display/YouTube)"
-def _echo_split(l):   # (campaign, ad) for an EchoVME search lead whose tag has an ad-group suffix, else None
+# Google Ads lead-form leads (webhook gems_crm.capture.google.lead, live for Kalyan since 5 Dec 2026) carry Google's numeric campaign
+# ID as utm_campaign and the lead form's ID as utm_content. Name them from the Google Ads API rows (google_ads.enc): id -> (name, type).
+import google_ads
+_g, _how = google_ads.load()
+GA_ID = {str(r[2]): (r[3], r[4]) for r in (_g or {}).get("rows", [])}
+def _ga_short(name):   # "Echovme | Search | Leads | Kalyan |  Nearby" -> "Nearby"
+    return re.sub(r"\s+", " ", name.split("|")[-1]).strip() or name
+def _echo_split(l):   # (campaign, ad) for an EchoVME search lead whose tag has an ad-group suffix or is a Google campaign ID, else None
     base, c = ECHO_GOOGLE.get(l.get("territory")), (l.get("utm_campaign") or "").strip()
     if base and c.lower().startswith(base + "-"):
         return base, c[len(base) + 1:] + (" · " + l["utm_content"].strip() if (l.get("utm_content") or "").strip() else "")
-_camp_name = lambda l: (GOOGLE_TAG.get((l["utm_campaign"] or "").strip().lower()) if "kochi" in (l.get("territory") or "").lower() else None) or (_echo_split(l) or [None])[0]
+    if base and c in GA_ID and GA_ID[c][1] == "SEARCH":   # lead-form lead from one of the school's search campaigns
+        return base, _ga_short(GA_ID[c][0]) + " · lead form"
+_ga_name = lambda l: (lambda c: c in GA_ID and GA_ID[c][0])((l.get("utm_campaign") or "").strip())
+_camp_name = lambda l: (GOOGLE_TAG.get((l["utm_campaign"] or "").strip().lower()) if "kochi" in (l.get("territory") or "").lower() else None) or (_echo_split(l) or [None])[0] or _ga_name(l) or None
 tags = lambda l: [idx(labels, (l["source"] or "").strip() or "Source not recorded"), idx(labels, _camp_name(l) or (l["utm_campaign"] or "").strip() or "No campaign tag"),
                   idx(labels, (_echo_split(l) or [None, None])[1] or (l["utm_content"] or "").strip() or "No ad tag")]
 
@@ -437,9 +447,7 @@ for (day, camp, campaign), (r, g, tab_ch) in bec.items():
 # ad account into google_ads.enc (see google_ads.py) before this build runs. When the file opens, every Google row read from the
 # agency sheets above is dropped and the API's rows are used; the sheets stay only as a cross-check in the diagnostics. When it
 # doesn't open (missing, or the tokens changed), the sheets stay the Google source as before, and the log says why.
-import google_ads
-_g, _how = google_ads.load()
-if _g:
+if _g:   # loaded above, with GA_ID
     GA_CAMPUS = {"GMS Kochi": "GEMS Millennium School - Kochi", "GMA Kochi": "GEMS Modern Academy - Kochi"}
     def ga_campus(key, name):   # a campaign naming another city (Coimbatore's account runs "Echovme | Branding | Raipur") goes there
         return city_campus(re.sub(r"[|_\-]", " ", name)) or GA_CAMPUS.get(key) or city_campus(key)
