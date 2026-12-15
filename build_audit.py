@@ -56,6 +56,7 @@ def money(v):   # a number, or text such as "₹1,234.50" (Because's Google tab)
     except ValueError: return 0
 CHANNEL = {"Meta Ads": "Meta", "Instagram Ads": "Meta", "Facebook": "Meta", "Google Ads": "Google", "Website Enquiry": "Website"}
 AD = {"Meta", "Google"}
+CALL_LEADS = {}   # lead -> call number label, filled once leads are loaded (Calling Campaign)
 CAMP_CH = {}   # (campus, utm_campaign) -> Meta/Google, learned from leads whose source is an ad platform; filled once leads are loaded
 # Campuses whose website enquiries carrying a campaign tag come from their Google Ads landing page (Jay, 29 Oct: Gurugram's "brand" and
 # "Lead gen - Palam Vihar" website leads are Google)
@@ -65,6 +66,7 @@ UTM_CH = lambda u: "Google" if "google" in u or u in ("gads", "adwords") else "M
 # utm_source names one (google_ads, ig, fb), when the campaign is one the campus runs on Meta/Google, or when the campaign name says so.
 def channel(l):
     if not l: return "Others"
+    if l.get("name") in CALL_LEADS: return "Google"
     base, c = CHANNEL.get(l.get("source") or ""), (l.get("utm_campaign") or "").strip()
     if base in AD: return base
     lc = c.lower()
@@ -113,6 +115,20 @@ _seen = C.defaultdict(C.Counter)   # a campaign counts as the platform that brin
 for l in leads:
     if CHANNEL.get(l["source"] or "") in AD and (l["utm_campaign"] or "").strip(): _seen[(l["territory"], l["utm_campaign"].strip())][CHANNEL[l["source"]]] += 1
 CAMP_CH.update({k: v.most_common(1)[0][0] for k, v in _seen.items() if v.most_common(1)[0][1] >= 0.9 * sum(v.values())})
+# Calling Campaign (Jay, 15 Dec 2026): parents who ring a Google Ads call-tracking ExoPhone. A lead counts here (channel Google, campaign
+# "Calling Campaign") when it was created at or after that parent's first call to the number and carries no campaign tag of its own;
+# older leads and leads already tagged to a Meta/Google campaign keep their own attribution.
+# Calls come from the CRM's incoming Call Logs (medium = the ExoPhone). Add a line here if another Google call number goes live.
+CALL_NUMBERS = {"09228858874": "Google Ads number 8874"}
+_first_call = {}
+for c in get("CRM Call Log", ["from", "medium", "start_time", "creation"], [["type", "=", "Incoming"], ["medium", "in", list(CALL_NUMBERS)]]):
+    k, t = d10(c["from"]), (c["start_time"] or c["creation"])[:19]
+    if k and (k not in _first_call or t < _first_call[k][0]): _first_call[k] = (t, CALL_NUMBERS[c["medium"]])
+CALL_LEADS = {}
+for l in leads:
+    hits = [_first_call[p] for p in {d10(l["mobile_no"]), d10(l["phone"])} - {None} if p in _first_call]
+    if hits and l["creation"][:19] >= min(hits)[0] and not (l["utm_campaign"] or "").strip(): CALL_LEADS[l["name"]] = min(hits)[1]
+print("calling campaign: callers", len(_first_call), "leads", len(CALL_LEADS))
 ix = {l["name"]: l for l in leads}
 by_phone = C.defaultdict(list)
 for l in leads:
@@ -176,7 +192,8 @@ def _echo_split(l):   # (campaign, ad) for an EchoVME search lead whose tag has 
         return base, _ga_short(GA_ID[c][0]) + " · lead form"
 _ga_name = lambda l: (lambda c: c in GA_ID and GA_ID[c][0])((l.get("utm_campaign") or "").strip())
 _camp_name = lambda l: (GOOGLE_TAG.get((l["utm_campaign"] or "").strip().lower()) if "kochi" in (l.get("territory") or "").lower() else None) or (_echo_split(l) or [None])[0] or _ga_name(l) or None
-tags = lambda l: [idx(labels, (l["source"] or "").strip() or "Source not recorded"), idx(labels, _camp_name(l) or (l["utm_campaign"] or "").strip() or "No campaign tag"),
+tags = lambda l: [idx(labels, "Google Ads"), idx(labels, "Calling Campaign"), idx(labels, CALL_LEADS[l["name"]])] if l["name"] in CALL_LEADS else \
+                 [idx(labels, (l["source"] or "").strip() or "Source not recorded"), idx(labels, _camp_name(l) or (l["utm_campaign"] or "").strip() or "No campaign tag"),
                   idx(labels, (_echo_split(l) or [None, None])[1] or (l["utm_content"] or "").strip() or "No ad tag")]
 
 # Leads: [created on, campus, channel, contacted, dials, connects, visit scheduled, visit done, junk/lost, reason or -1,
