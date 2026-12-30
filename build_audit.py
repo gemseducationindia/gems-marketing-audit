@@ -182,19 +182,38 @@ ECHO_BRANDING = "Google - Branding (display/YouTube)"
 import google_ads
 _g, _how = google_ads.load()
 GA_ID = {str(r[2]): (r[3], r[4]) for r in (_g or {}).get("rows", [])}
+# Google ads (from the same pull): utm_content on a Google Ads click is the ad's numeric ID ({creative} in the agency's tracking
+# template), which reads as a bare number on the dashboard (Shreya at Because, 29 Dec). Show the ad by its type and first headline
+# instead, and name the lead's campaign from the ad, so the campaign row is the Google Ads name even when the agency's utm_campaign
+# tag differs (Jay, 30 Dec).
+GA_AD = {str(a["id"]): a for a in (_g or {}).get("ads", []) if a.get("type") != "ASSET_GROUP" and a.get("id")}
+AD_KIND = {"RESPONSIVE_SEARCH_AD": "Search ad", "DEMAND_GEN_MULTI_ASSET_AD": "Demand Gen ad", "DEMAND_GEN_VIDEO_RESPONSIVE_AD": "Demand Gen video",
+           "VIDEO_RESPONSIVE_AD": "Video ad", "RESPONSIVE_DISPLAY_AD": "Display ad", "IMAGE_AD": "Image ad"}
+def _ad_label(v):   # utm_content -> what the dashboard shows at ad level
+    v = (v or "").strip()
+    a = GA_AD.get(v)
+    if a:
+        head = next((h for h in a.get("headlines") or [] if h), "") or (a.get("name") or "").strip() or v
+        return AD_KIND.get(a.get("type"), "Ad") + " · " + head
+    if v.startswith("{") and v.endswith("}"): return "Ad ID not filled in (" + v + ")"   # link opened outside a real ad click
+    return v
 def _ga_short(name):   # "Echovme | Search | Leads | Kalyan |  Nearby" -> "Nearby"
     return re.sub(r"\s+", " ", name.split("|")[-1]).strip() or name
 def _echo_split(l):   # (campaign, ad) for an EchoVME search lead whose tag has an ad-group suffix or is a Google campaign ID, else None
     base, c = ECHO_GOOGLE.get(l.get("territory")), (l.get("utm_campaign") or "").strip()
+    a = GA_AD.get((l.get("utm_content") or "").strip())
+    if base and a and a.get("ctype") == "SEARCH":   # the ad ID names the real search campaign, even when the tag has no suffix
+        return base, _ga_short(a["campaign"]) + " · " + _ad_label(l["utm_content"])
     if base and c.lower().startswith(base + "-"):
-        return base, c[len(base) + 1:] + (" · " + l["utm_content"].strip() if (l.get("utm_content") or "").strip() else "")
+        return base, c[len(base) + 1:] + (" · " + _ad_label(l["utm_content"]) if (l.get("utm_content") or "").strip() else "")
     if base and c in GA_ID and GA_ID[c][1] == "SEARCH":   # lead-form lead from one of the school's search campaigns
         return base, _ga_short(GA_ID[c][0]) + " · lead form"
 _ga_name = lambda l: (lambda c: c in GA_ID and GA_ID[c][0])((l.get("utm_campaign") or "").strip())
-_camp_name = lambda l: (GOOGLE_TAG.get((l["utm_campaign"] or "").strip().lower()) if "kochi" in (l.get("territory") or "").lower() else None) or (_echo_split(l) or [None])[0] or _ga_name(l) or None
+_ad_camp = lambda l: (lambda a: a and not ECHO_GOOGLE.get(l.get("territory")) and a["campaign"])(GA_AD.get((l.get("utm_content") or "").strip()))
+_camp_name = lambda l: _ad_camp(l) or (GOOGLE_TAG.get((l["utm_campaign"] or "").strip().lower()) if "kochi" in (l.get("territory") or "").lower() else None) or (_echo_split(l) or [None])[0] or _ga_name(l) or None
 tags = lambda l: [idx(labels, "Google Ads"), idx(labels, "Calling Campaign"), idx(labels, CALL_LEADS[l["name"]])] if l["name"] in CALL_LEADS else \
                  [idx(labels, (l["source"] or "").strip() or "Source not recorded"), idx(labels, _camp_name(l) or (l["utm_campaign"] or "").strip() or "No campaign tag"),
-                  idx(labels, (_echo_split(l) or [None, None])[1] or (l["utm_content"] or "").strip() or "No ad tag")]
+                  idx(labels, (_echo_split(l) or [None, None])[1] or _ad_label(l["utm_content"]) or "No ad tag")]
 
 # Leads: [created on, campus, channel, contacted, dials, connects, visit scheduled, visit done, junk/lost, reason or -1,
 #         source, campaign, ad, grade applied for (these four index into labels), applied, enrolled]
